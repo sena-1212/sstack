@@ -1,0 +1,68 @@
+# 바뀐 skill의 eval을 헤드리스로 실행하고 결과를 artifact로 남긴다. PR을 막지 않고 보고만 한다.
+# 케이스별 git 상태는 core/skills/<이름>/evals/scaffold/<id>.sh가 만든다(core/scripts/run-skill-eval.sh).
+# CI에는 Claude Code만 설치하므로 consult eval은 codex·agy가 없는 상태("CLI 실패를 보고하는가")만 확인한다.
+#
+# 켜기 전에 할 일 (구성안 4-4)
+# 1. 로컬에서 `claude -p` 헤드리스 실행이 사람 입력 없이 끝나는지 확인한다.
+# 2. 로컬에서 `claude setup-token`으로 만든 토큰을 저장소 시크릿 CLAUDE_CODE_OAUTH_TOKEN 에 둔다(구독 사용량을 쓴다).
+# 3. 저장소 변수 SKILL_EVAL_ENABLED 를 true 로 둔다. 그 전에는 이 워크플로가 아무것도 실행하지 않는다.
+name: skill eval
+
+on:
+  pull_request:
+    paths:
+      - "core/skills/**"
+  schedule:
+    - cron: "17 3 * * 1"   # 매주 월요일 03:17 UTC. 정기 실행 때는 모든 skill을 eval한다
+  workflow_dispatch:
+
+jobs:
+  eval:
+    if: vars.SKILL_EVAL_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: eval할 skill 고르기
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            skills=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" -- core/skills | cut -d/ -f3 | sort -u)
+          else
+            skills=$(ls -d core/skills/*/ | cut -d/ -f3)
+          fi
+          list=""
+          for s in $skills; do [ -f "core/skills/$s/evals/evals.json" ] && list="$list core/skills/$s"; done
+          echo "list=${list# }" >> "$GITHUB_OUTPUT"
+          echo "eval 대상: ${list:-없음}"
+
+      - uses: actions/setup-node@v4
+        if: steps.pick.outputs.list != ''
+        with:
+          node-version: "22"
+
+      - name: Claude Code 설치
+        if: steps.pick.outputs.list != ''
+        run: npm install -g @anthropic-ai/claude-code@latest
+
+      - name: eval 실행
+        if: steps.pick.outputs.list != ''
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          ln -sfn "$GITHUB_WORKSPACE" "$HOME/agent-harness"   # skill이 부르는 ~/agent-harness/core/scripts/work-docs.sh
+          bash core/scripts/run-skill-eval.sh ${{ steps.pick.outputs.list }}
+
+      - name: 결과 올리기
+        if: always() && steps.pick.outputs.list != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: skill-eval-results
+          path: eval-results/
+          if-no-files-found: warn

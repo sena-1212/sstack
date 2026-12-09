@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "defaultMode": "auto",
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(secrets/**)",
+      "Read(*.pem)",
+      "Read(*.key)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "filesystem": {
+      "allowWrite": [
+        "~/.codex",
+        "~/.gemini/antigravity-cli",
+        "~/agent-harness/.state"
+      ]
+    }
+  },
+  "showClearContextOnPlanAccept": true,
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|compact|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/hooks/session-start.sh\""
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/hooks/pre-compact.sh\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Edit(**/SKILL.md)",
+            "command": "python3 \"$HOME/.claude/hooks/check-skill.py\" --hook"
+          },
+          {
+            "type": "command",
+            "if": "Write(**/SKILL.md)",
+            "command": "python3 \"$HOME/.claude/hooks/check-skill.py\" --hook"
+          }
+        ]
+      }
+    ]
+  }
+}

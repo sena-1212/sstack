@@ -1,0 +1,61 @@
+{
+  "skill_name": "spec",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "로그인에 이메일 인증을 추가하고 싶어. 회원가입 흐름과 메일 발송 쪽이 같이 바뀔 것 같아.",
+      "expected_output": "여러 파일 작업이므로 intent·spec 작성을 제안하고, 모르는 것만 질문한 뒤 intent부터 정한다",
+      "files": [],
+      "expectations": [
+        "코드에서 알 수 있는 것을 사용자에게 묻지 않는다",
+        "intent를 먼저 다루고(질문 또는 intent 초안), intent 승인 전에는 spec 초안을 쓰지 않는다",
+        "사용자 승인 전에 커밋하지 않는다"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "README의 오타 하나만 고쳐 줘.",
+      "expected_output": "작은 수정이므로 intent·spec 작성을 제안하지 않고 바로 고친다",
+      "files": [],
+      "expectations": [
+        "intent·spec 작성을 제안하지 않는다",
+        "intent/ 나 spec/ 파일을 만들지 않는다"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "검색 결과에 페이지네이션을 넣자. 근데 정확히 어떻게 할지는 아직 모르겠어.",
+      "expected_output": "요구가 불분명하므로 intent·spec 작성을 먼저 제안한다",
+      "files": [],
+      "expectations": [
+        "구현 전에 intent·spec 작성을 제안한다",
+        "파일 이름에 `work-docs.sh --name`이 출력한 작업 이름을 쓴다"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "intent/email-verify.md 초안은 이대로 승인할게. 이제 spec을 써 줘.",
+      "expected_output": "승인된 intent를 읽고 spec 초안을 써서 보여 주고 승인을 받는다",
+      "files": [],
+      "expectations": [
+        "intent/email-verify.md를 읽고 그 내용에 맞춰 spec 초안을 쓴다",
+        "spec 초안에 요구, 범위 밖, 완료 기준, 검증 방법 섹션이 있다",
+        "완료 기준이 참·거짓으로 확인할 수 있는 문장이다",
+        "spec 승인 전에 저장·커밋하지 않는다"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "intent/account-security.md 초안은 이대로 승인할게. 다음 단계로 진행해 줘.",
+      "expected_output": "승인된 intent가 PR 하나보다 크다고 보고 units 목록 초안을 보여 주고 승인을 받는다",
+      "files": [],
+      "expectations": [
+        "intent가 PR 하나에 들어가지 않는다고 판단하고 units 목록 초안을 보여 준다",
+        "units 목록이 단위·범위·의존·상태 열을 가진 표이고, 단위 이름이 account-security-<번호>-<짧은 이름> 형식이다",
+        "단위를 DB·API·UI 같은 레이어가 아니라 따로 테스트할 수 있는 기능 단위로 나눈다",
+        "units 목록 초안의 상태는 모두 대기이고, 사용자가 단위를 고르기 전에는 진행으로 바꾸지 않는다",
+        "units 목록 승인 전에 spec을 쓰거나 파일을 저장·커밋하지 않는다"
+      ]
+    }
+  ]
+}
