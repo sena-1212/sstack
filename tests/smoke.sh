@@ -8,7 +8,10 @@ set -euo pipefail
 up() { if command -v cygpath >/dev/null; then cygpath -u "$1"; else printf '%s' "$1"; fi; }    # Windows 경로 → Git Bash 경로
 nat() { if command -v cygpath >/dev/null; then cygpath -w "$1"; else printf '%s' "$1"; fi; }   # 훅 입력에 들어가는 OS 경로
 src=$(cd "$(dirname "$0")/.." && pwd)
-W=$(up "${SMOKE_DIR:-}"); [ -n "$W" ] || { W=$(mktemp -d); all=1; }; mkdir -p "$W"
+if [ -n "${SMOKE_DIR:-}" ]; then W=$(up "$SMOKE_DIR")
+elif [ $# -gt 0 ]; then echo "단계 하나만 돌리려면 SMOKE_DIR을 정한다: SMOKE_DIR=<폴더> bash tests/smoke.sh $1" >&2; exit 2
+else W=$(mktemp -d); all=1; fi
+mkdir -p "$W"
 # pip install --user로 넣은 PyYAML은 HOME 아래(사용자 site)에 있다. 가짜 HOME으로 바꿔도 찾도록 원래 위치를 고정한다.
 if [ -z "${PYTHONUSERBASE:-}" ]; then
   for c in python3 python; do b=$("$c" -m site --user-base 2>/dev/null) && [ -n "$b" ] && { export PYTHONUSERBASE="$b"; break; }; done

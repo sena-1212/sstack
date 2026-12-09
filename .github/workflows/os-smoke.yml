@@ -52,7 +52,8 @@ jobs:
           if ! command -v jq >/dev/null; then
             if [ "$RUNNER_OS" = Windows ]; then choco install jq -y --no-progress; else brew install jq; fi
           fi
-          echo "SMOKE_DIR=$RUNNER_TEMP/smoke" >> "$GITHUB_ENV"
+          export SMOKE_DIR="$RUNNER_TEMP/smoke"              # GITHUB_ENV는 다음 단계부터 적용되므로 이 단계에서도 직접 넣는다
+          echo "SMOKE_DIR=$SMOKE_DIR" >> "$GITHUB_ENV"
           bash tests/smoke.sh setup
 
       # 각 단계의 내용은 tests/smoke.sh에 있다. 로컬에서는 `bash tests/smoke.sh`로 모두 돌린다.
