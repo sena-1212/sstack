@@ -109,13 +109,13 @@ project() {
   for f in AGENTS.md CLAUDE.md .claude/settings.json .claude/hooks/on-stop.sh scripts/check.sh .sstack .githooks/commit-msg; do [ -e "$f" ] || { echo "FAIL: --project가 $f 를 만들지 않음"; exit 1; }; done
   [ "$(git config core.hooksPath)" = .githooks ] || { echo "FAIL: core.hooksPath"; exit 1; }
   [ "$(bash "$H/core/scripts/work-docs.sh" | tr -d '\r')" = "$(git rev-parse --show-toplevel)" ] || { echo "FAIL: repo 모드 작업 문서 폴더"; exit 1; }
-  # Stop 훅: 로컬은 건너뜀, 클라우드에서 실패하면 2, 연속 세 번째는 0(systemMessage), 통과하면 0
+  # Stop 훅: 로컬은 건너뜀, 클라우드에서 실패하면 2, 세 번 되돌린 뒤 네 번째 실패는 0(systemMessage), 통과하면 0
   st() { local id=$1; shift; printf '{"session_id":"smoke-%s","stop_hook_active":false}' "$id" | env -u CLAUDE_CODE_REMOTE -u SSTACK_STOP_CHECK_LOCAL CLAUDE_PROJECT_DIR="$PWD" TMPDIR="$W" "$@" bash .claude/hooks/on-stop.sh >/dev/null 2>&1; echo $?; }
   bash scripts/check.sh >/dev/null || { echo "FAIL: 빈 check.sh가 실패"; exit 1; }
   printf 'exit 1\n' > scripts/check.sh
   [ "$(st a)" = 0 ] || { echo "FAIL: 로컬 세션에서 Stop 훅이 검사를 돌림"; exit 1; }
-  r="$(st b CLAUDE_CODE_REMOTE=true) $(st b CLAUDE_CODE_REMOTE=true) $(st b CLAUDE_CODE_REMOTE=true)"
-  [ "$r" = "2 2 0" ] || { echo "FAIL: Stop 훅 실패 처리: $r"; exit 1; }
+  r="$(st b CLAUDE_CODE_REMOTE=true) $(st b CLAUDE_CODE_REMOTE=true) $(st b CLAUDE_CODE_REMOTE=true) $(st b CLAUDE_CODE_REMOTE=true)"
+  [ "$r" = "2 2 2 0" ] || { echo "FAIL: Stop 훅 실패 처리: $r"; exit 1; }
   [ "$(st c SSTACK_STOP_CHECK_LOCAL=1)" = 2 ] || { echo "FAIL: SSTACK_STOP_CHECK_LOCAL=1"; exit 1; }
   git checkout -q -- scripts/check.sh 2>/dev/null || cp "$H/core/templates/project/scripts/check.sh" scripts/check.sh
   [ "$(st d CLAUDE_CODE_REMOTE=true)" = 0 ] || { echo "FAIL: 통과한 검사를 막음"; exit 1; }

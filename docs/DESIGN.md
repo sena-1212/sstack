@@ -108,7 +108,7 @@ repo 적용 --project --local: repo에는 .git/info/exclude만, 작업 문서는
 |---|---|---|---|
 | `PostToolUse` 포매터 | Claude Code (repo) | CI가 포맷을 검사하고 몇 초 안에 끝나는 repo만 | D1 |
 | `PostToolUse` skill 검사 | Claude Code | 고친 파일이 SKILL.md면 검사, 위반이면 종료 코드 2. `if`로 SKILL.md일 때만 실행 | D3, D7, D14 |
-| `Stop` | Claude Code (repo, `--project` 템플릿) | `scripts/check.sh` 실행. 실패하면 종료 코드 2로 되돌림, 연속 세 번 실패하면 통과. 기본은 클라우드 세션에서만 | D1, D7, A1, A10, T2 |
+| `Stop` | Claude Code (repo, `--project` 템플릿) | `scripts/check.sh` 실행. 실패하면 종료 코드 2로 되돌림, 세 번 되돌린 뒤에도 실패하면 통과. 기본은 클라우드 세션에서만 | D1, D7, A1, A10, T2 |
 | `PreCompact` | Claude Code | compaction 요약에 남길 항목을 지시 | D7, A7, A8, O3, P2, P3 |
 | `SessionStart` compact | Claude Code, Codex | 작업 문서 경로, 목표 한 줄, plan·단위 진행, 다음 항목, 최근 커밋 | D7, D14, D22, O6 |
 | `SessionStart` startup | Claude Code | 모델 변경·30일 경과 시 점검 알림(4-2) | D7, R5 |
@@ -118,7 +118,7 @@ repo 적용 --project --local: repo에는 .git/info/exclude만, 작업 문서는
 - **강제 수단은 적게.** 훅과 deny는 잘못 발동하고 관리가 필요하다. "거의 항상" 지켜지는 것은 훅으로 옮기지 않는다(D1).
 - **도구별:** Antigravity에는 compaction 이벤트가 없어 훅을 연결하지 않는다(AG). Codex는 `config.toml` `[hooks]`에 `SessionStart`만 두고 `/hooks`에서 신뢰한다. Codex `PreCompact`는 stdout을 쓰지 않는다(O6).
 - **공통:** 훅은 입력 JSON의 `cwd`에서 git을 실행한다(D15). `if`는 권한 규칙 하나만 담는다(D7, D14). 오래 걸리는 검사는 매번 강제하지 않고 `check-spec`에서 한 번(B3, P4).
-- **`Stop` 템플릿:** 검사 실패의 종료 코드 1은 훅 오류로 처리돼 Claude가 그냥 끝나므로 2로 바꾸고, 실패 출력은 stderr로 보낸다(A10, D7). 훅은 샌드박스 밖에서 돌아 기본은 `CLAUDE_CODE_REMOTE=true`일 때만 실행한다. 로컬은 `SSTACK_STOP_CHECK_LOCAL=1`로 켠다(A10). 세 번 뒤 포기는 A10의 팀 관행이고, Claude Code 자체도 연속 8번 되돌리면 끝낸다(D7). check.sh가 느리면 매 턴이 느려지므로 오래 걸리는 검사는 CI에 둔다(A10). 셸 형식으로 부른다. exec 형식은 Windows에서 `command`가 실제 실행 파일이어야 한다(D7).
+- **`Stop` 템플릿:** 검사 실패의 종료 코드 1은 훅 오류로 처리돼 Claude가 그냥 끝나므로 2로 바꾸고, 실패 출력은 stderr로 보낸다(A10, D7). 훅은 샌드박스 밖에서 돌아 기본은 `CLAUDE_CODE_REMOTE=true`일 때만 실행한다. 로컬은 `SSTACK_STOP_CHECK_LOCAL=1`로 켠다(A10). 세 번 되돌려 보낸 뒤 포기하는 것은 A10의 팀 관행이고, Claude Code 자체도 연속 8번 되돌리면 끝낸다(D7). 실패 출력은 훅 출력 상한(D7) 때문에 끝 80줄·8,000자만 보낸다(A10). 세션별로 시도 횟수를 따로 센다. 클라우드 Project thread는 repo의 훅·deny를 읽지 않아 one-repo 클라우드 세션에서만 동작한다(A10). check.sh가 느리면 매 턴이 느려지므로 오래 걸리는 검사는 CI에 둔다(A10). 셸 형식으로 부른다. exec 형식은 Windows에서 `command`가 실제 실행 파일이어야 한다(D7).
 - **`PreCompact`:** 요약에 남길 것은 사용자 의도·핵심 요구(원문), 교정과 금지 사항(원문), 결정과 이유, 완료한 작업과 정확한 경로·명령, 미해결 버그·실패한 접근·에러 원문, 진행 상태와 다음 단계(A7, A8, O3, P2, P3, D13). 반복된 도구 출력과 원본 로그는 요약하지 않게 한다(A7). 출력은 사실 문장으로(D7).
 - **`SessionStart` compact:** 공식 가이드는 compact matcher로 핵심 컨텍스트를 다시 넣으라고 하고, 예시는 짧은 상기 문구와 `git log`다(D14). plan mode의 plan과 최근 파일은 Claude Code가 다시 넣는다(D22). 공개 저장소 10곳은 경로와 현재 위치를 1~8KB로 넣고 문서 본문은 넣지 않는다(R5, R11, R20~R23. 사용자 결정 2026-12-08). 위치를 알려 주지 않은 파일은 쓰이지 않았다(P4).
 - **git `commit-msg`:** 새 게이트는 observe로 시작하고 이유를 적으면 통과시키는 방식(A1). 플레이북은 훅을 "고려"하라고 하고(S1), 공개 저장소는 커밋마다 막지 않는다(R6). 신호는 하나: plan 목록 밖 파일이 들어왔는데 같은 커밋에서 plan의 파일 목록이나 결정·메모가 바뀌지 않은 경우. enforce는 `plan-unchanged: <이유>`로 통과하고, 연속 두 번 막히면 다음 커밋은 통과시킨다(A1). enforce repo에서는 `/ship` 전에 직접 커밋한다. `/ship`의 첫 커밋에도 git 훅이 돌기 때문이다(D16). 접근·순서 변경은 훅이 못 잡으므로 `check-spec`과 리뷰에서 본다.
