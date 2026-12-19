@@ -46,6 +46,7 @@
 | A7 | Effective context engineering for AI agents (Anthropic, 2025-09-29) — https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents |
 | A8 | Claude Cookbook — Session memory compaction (2026-01-16) — https://platform.claude.com/cookbook/misc-session-memory-compaction |
 | A9 | A practical guide to shipping with Claude Code (Addy Osmani, 2026-11-24) — `blogs/2026-11-24_claude-dev-addy-osmani_practical-guide-to-shipping-with-claude-code.md` |
+| A10 | Rethinking Claude Code best practices (Lydia Hallie, Claude Code 공식 블로그, 2026-12-16: Stop 훅과 `scripts/check.sh`, 종료 코드 2, 세 번 뒤 포기, 되돌릴 수 없는 명령 deny, 검사 파일 Edit deny, 작은 결정은 직접 내리기, 반복 버그를 테스트·린트·REVIEW.md로) — https://claude.dev/blog/rethinking-claude-code-best-practices/ |
 | O1 | Inside the Codex sandbox (Michael Bolin, OpenAI, 2026-11-18) — `blogs/2026-11-18_openai-michael-bolin_inside-the-codex-sandbox.md` |
 | O2 | Codex 공식 문서: Agent approvals & security, Auto-review — https://learn.chatgpt.com/docs/agent-approvals-security, https://learn.chatgpt.com/docs/sandboxing/auto-review |
 | O3 | Codex compaction 프롬프트 — `repos/openai__codex` `codex-rs/prompts/templates/compact/prompt.md` |

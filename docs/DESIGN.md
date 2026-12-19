@@ -44,8 +44,8 @@ sstack 저장소 (GitHub public, 로컬 clone을 ~/agent-harness로 링크)
 ├─ HARNESS_CHANGELOG.md      0.1.0 이후 수정 기록
 └─ .state/                   (git 제외) 점검 기록
 
-repo 적용 --project: AGENTS.md, CLAUDE.md(@AGENTS.md), .claude/settings.json, .githooks/commit-msg,
-  .gitattributes, .gitignore, .worktreeinclude, .sstack(적용 표시) (커밋. 작업 문서 폴더는 이후 spec이 만든다)
+repo 적용 --project: AGENTS.md, CLAUDE.md(@AGENTS.md), .claude/settings.json, .claude/hooks/on-stop.sh,
+  scripts/check.sh, .githooks/commit-msg, .gitattributes, .gitignore, .worktreeinclude, .sstack(적용 표시) (커밋. 작업 문서 폴더는 이후 spec이 만든다)
 repo 적용 --project --local: repo에는 .git/info/exclude만, 작업 문서는 ~/.sstack/projects/<repo 키>/ (커밋 없음)
 ⇢ symlink   → 복사
 ```
@@ -71,6 +71,7 @@ repo 적용 --project --local: repo에는 .git/info/exclude만, 작업 문서는
 - **나누는 기준:** 모든 작업용은 AGENTS.md, 언어·파일별은 `paths:` rules, 가끔 쓰는 절차는 skill, 한 repo의 개인 규칙은 `CLAUDE.local.md`(+ `.worktreeinclude`)(D2, D15).
 - **작업 문서 규칙:** 공통 지침(`core/AGENTS.md`)에 둔다. `--local` repo에도 같은 규칙이 필요하고, Codex에는 커밋하지 않는 repo별 지침 파일이 없다(O7). 작업 문서 폴더는 `.sstack` 표시 파일로 정한다. 도구 전용 표시로 판단하는 방식은 Spec Kit·OpenSpec과 같다(R19, R6). `work-docs.sh`가 아무것도 내지 않으면 sstack을 적용하지 않은 repo라 이 규칙을 쓰지 않는다.
 - **멈춤 규칙:** 같은 검사를 세 번 고쳐도 실패하면 멈추고 실패 명령·에러·시도를 보고한다(A1, A2, A9. 모두 Claude Code 팀 글이라 독립 출처로 보기 어렵다. 사용자 결정 2026-12-02).
+- **묻지 않고 정하기:** 구현 중 애매한 판단은 묻지 않고 정한 뒤 "정한 것 — 이유 — 틀렸을 때 비용"을 plan의 `## 결정·메모`(작업 문서가 없으면 마지막 보고)에 남긴다. 멈추고 묻는 것은 승인된 요구를 바꾸는 결정, 되돌릴 수 없는 작업, 보안, repo·worktree 밖 영향 네 가지뿐이다(A10, R12, R13. 사용자 결정 2026-12-20). 기록 위치는 따로 만들지 않고 plan을 쓴다(R12·R13은 커밋하지 않는 별도 파일을 쓴다).
 
 ### 3-2. intent·units·spec·plan
 - **산출물 연쇄:** 플레이북을 따른다. 승인된 intent로 spec을 쓰고, 승인된 spec이 plan mode를 시작시킨다. 승인된 plan 없이는 구현하지 않는다(S1; intent 먼저 승인은 사용자 결정 2026-12-07).
@@ -91,7 +92,7 @@ repo 적용 --project --local: repo에는 .git/info/exclude만, 작업 문서는
 | `spec` | 질문으로 intent 초안을 승인받는다. 코드에서 추론한 것은 가정으로 밝혀 확인받는다. PR 하나보다 크면 units 목록을 승인받고, 지금 단위의 spec을 승인받아 저장·커밋한다 | 자동 허용 | D1, S1, T1, T7, P7, R4, R12 |
 | `check-spec` | 완료 기준을 직접 실행해 확인하고(앱 동작은 `/verify`), plan과 diff를 대조해 기록되지 않은 차이를 보고한다. 근거로 명령과 결과를 붙이고 스타일은 다루지 않는다. 마지막 단위면 기능 전체 연결도 본다. 모두 통과하면 `retro`를 권한다 | 자동 허용 | D1, D3, A1, S1, R6, B6, P8 |
 | `handoff` | plan의 `## 결정·메모`에 다음 세션에 넘길 내용을 남긴다 | 수동 | D1, S1, P2, A6 |
-| `retro` | 끝난 세션을 보고 하네스 수정안과 changelog 초안을 제안한다. 기본 제공 `/insights`(D26)와 겹치는지는 아직 비교하지 않았다 | 수동 | R10, P4, E2 |
+| `retro` | 끝난 세션을 보고 하네스 수정안과 changelog 초안을 제안한다. 반복된 실패는 테스트·린트·훅·eval 케이스·REVIEW.md 한 줄로 막는 안을 먼저 낸다. 기본 제공 `/insights`(D26)와 겹치는지는 아직 비교하지 않았다 | 수동 | R10, P4, E2, A10 |
 | `consult` | 다른 에이전트 CLI(`codex exec`, `agy -p`)를 헤드리스로 불러 문서 경로와 질문을 넘긴다. 이름으로 부를 때만 쓴다 | 수동 | R10, R11, O8 |
 
 - **`check-spec`은 작업 대화를 보지 않은 새 컨텍스트에서 판단한다.** 자기 검토는 원래 작업의 성공률을 낮췄다(D1, P8, A1). Claude Code에서는 `context: fork`, `background: false`(D3).
@@ -107,7 +108,7 @@ repo 적용 --project --local: repo에는 .git/info/exclude만, 작업 문서는
 |---|---|---|---|
 | `PostToolUse` 포매터 | Claude Code (repo) | CI가 포맷을 검사하고 몇 초 안에 끝나는 repo만 | D1 |
 | `PostToolUse` skill 검사 | Claude Code | 고친 파일이 SKILL.md면 검사, 위반이면 종료 코드 2. `if`로 SKILL.md일 때만 실행 | D3, D7, D14 |
-| `Stop` | Claude Code (repo) | 몇 초 안에 끝나는 검사만. 실패하면 종료를 막음 | D1, A1, T2 |
+| `Stop` | Claude Code (repo, `--project` 템플릿) | `scripts/check.sh` 실행. 실패하면 종료 코드 2로 되돌림, 연속 세 번 실패하면 통과. 기본은 클라우드 세션에서만 | D1, D7, A1, A10, T2 |
 | `PreCompact` | Claude Code | compaction 요약에 남길 항목을 지시 | D7, A7, A8, O3, P2, P3 |
 | `SessionStart` compact | Claude Code, Codex | 작업 문서 경로, 목표 한 줄, plan·단위 진행, 다음 항목, 최근 커밋 | D7, D14, D22, O6 |
 | `SessionStart` startup | Claude Code | 모델 변경·30일 경과 시 점검 알림(4-2) | D7, R5 |
@@ -117,6 +118,7 @@ repo 적용 --project --local: repo에는 .git/info/exclude만, 작업 문서는
 - **강제 수단은 적게.** 훅과 deny는 잘못 발동하고 관리가 필요하다. "거의 항상" 지켜지는 것은 훅으로 옮기지 않는다(D1).
 - **도구별:** Antigravity에는 compaction 이벤트가 없어 훅을 연결하지 않는다(AG). Codex는 `config.toml` `[hooks]`에 `SessionStart`만 두고 `/hooks`에서 신뢰한다. Codex `PreCompact`는 stdout을 쓰지 않는다(O6).
 - **공통:** 훅은 입력 JSON의 `cwd`에서 git을 실행한다(D15). `if`는 권한 규칙 하나만 담는다(D7, D14). 오래 걸리는 검사는 매번 강제하지 않고 `check-spec`에서 한 번(B3, P4).
+- **`Stop` 템플릿:** 검사 실패의 종료 코드 1은 훅 오류로 처리돼 Claude가 그냥 끝나므로 2로 바꾸고, 실패 출력은 stderr로 보낸다(A10, D7). 훅은 샌드박스 밖에서 돌아 기본은 `CLAUDE_CODE_REMOTE=true`일 때만 실행한다. 로컬은 `SSTACK_STOP_CHECK_LOCAL=1`로 켠다(A10). 세 번 뒤 포기는 A10의 팀 관행이고, Claude Code 자체도 연속 8번 되돌리면 끝낸다(D7). check.sh가 느리면 매 턴이 느려지므로 오래 걸리는 검사는 CI에 둔다(A10). 셸 형식으로 부른다. exec 형식은 Windows에서 `command`가 실제 실행 파일이어야 한다(D7).
 - **`PreCompact`:** 요약에 남길 것은 사용자 의도·핵심 요구(원문), 교정과 금지 사항(원문), 결정과 이유, 완료한 작업과 정확한 경로·명령, 미해결 버그·실패한 접근·에러 원문, 진행 상태와 다음 단계(A7, A8, O3, P2, P3, D13). 반복된 도구 출력과 원본 로그는 요약하지 않게 한다(A7). 출력은 사실 문장으로(D7).
 - **`SessionStart` compact:** 공식 가이드는 compact matcher로 핵심 컨텍스트를 다시 넣으라고 하고, 예시는 짧은 상기 문구와 `git log`다(D14). plan mode의 plan과 최근 파일은 Claude Code가 다시 넣는다(D22). 공개 저장소 10곳은 경로와 현재 위치를 1~8KB로 넣고 문서 본문은 넣지 않는다(R5, R11, R20~R23. 사용자 결정 2026-12-08). 위치를 알려 주지 않은 파일은 쓰이지 않았다(P4).
 - **git `commit-msg`:** 새 게이트는 observe로 시작하고 이유를 적으면 통과시키는 방식(A1). 플레이북은 훅을 "고려"하라고 하고(S1), 공개 저장소는 커밋마다 막지 않는다(R6). 신호는 하나: plan 목록 밖 파일이 들어왔는데 같은 커밋에서 plan의 파일 목록이나 결정·메모가 바뀌지 않은 경우. enforce는 `plan-unchanged: <이유>`로 통과하고, 연속 두 번 막히면 다음 커밋은 통과시킨다(A1). enforce repo에서는 `/ship` 전에 직접 커밋한다. `/ship`의 첫 커밋에도 git 훅이 돌기 때문이다(D16). 접근·순서 변경은 훅이 못 잡으므로 `check-spec`과 리뷰에서 본다.
@@ -124,6 +126,8 @@ repo 적용 --project --local: repo에는 .git/info/exclude만, 작업 문서는
 ### 3-5. 권한·샌드박스
 - **auto 모드를 쓰고, 그 아래에 고정 경계를 둔다.** Anthropic은 auto 모드가 사람 승인보다 위험한 명령을 더 잡는다고 보고(A5), 논문과 커뮤니티는 결정적인 차단을 원한다(P10, C2). 공식 문서는 둘을 함께 쓰라고 한다(D1). `defaultMode: "auto"`는 사용자 설정에 고정한다(D4, D10). `claude -p`에는 `--permission-mode auto`(A5, D1).
 - **deny:** `.env`, 키·인증서, `secrets/` 읽기를 사용자 설정에서 막는다(D1, D4, D11). 예외 없는 보호 경로만 repo deny로(D1). `.claude/`는 이미 보호 경로다(D10, D12).
+- **되돌릴 수 없는 명령 deny:** 기준은 "한 번 틀렸을 때 되돌릴 수 있는가"다. 커밋하지 않은 변경을 버리는 git 명령(`--hard`, `checkout --`, `stash drop`, `clean`, `restore`)과 merge(`gh pr merge`, `gh api *merge*`)를 사용자 설정과 `--project` 템플릿에 둔다. 템플릿은 클라우드 세션용이다. 사용자 설정은 클라우드로 가지 않는다(A10). Bash 규칙은 명령 문자열만 보므로 `git checkout .` 같은 다른 형태는 auto 모드 분류기에 남는다(A10, D11). push는 막지 않는다(D16).
+- **검사 파일 수정 deny:** `--project` 템플릿은 `.claude/hooks/**`, `.claude/settings*.json`, `scripts/check.sh`의 Edit을 막는다. Claude가 검사를 고쳐 통과시키지 못하게 한다(A10, D11). 고칠 때는 사람이 직접 고친다.
 - **샌드박스:** `sandbox.enabled: true`(D1, D12). 막힌 명령의 재실행은 기본 승인 흐름에 맡긴다. `allowUnsandboxedCommands`·`failIfUnavailable`은 선택·관리형 배포용이라 두지 않는다(D12, 사용자 결정 2026-12-02). 빌드가 막히면 필요한 경로·도메인만 허용한다(D12). `consult`의 CLI는 `allowWrite`·`allowedDomains`를 먼저, 안 되면 `excludedCommands`(D12). 리다이렉트나 `$(...)`가 섞인 호출은 `excludedCommands`가 적용되지 않아 그런 형태 없이 부른다(D12). 점검 기록을 위해 `~/agent-harness/.state`만 `allowWrite`에 더한다(D12).
 - **`/ship`을 막는 설정을 두지 않는다:** repo의 deny `Bash(git push *)`, ask `Bash(git *)`(D16).
 - **그 밖:** 대화로 말한 경계는 deny·ask 규칙으로 옮긴다. compaction에서 사라지기 때문이다(D1, D10, D11). 반복 차단은 `/permissions`나 `autoMode` 설정으로 푼다(D1, D10, D11). "다시 묻지 않기"로 넓은 허용을 쌓지 않고, `settings.local.json`은 커밋하지 않는다(P10, P11, C2). 권한에 대신 답하는 도구는 쓰지 않는다(L7). Codex는 `on-request` + `auto_review`, 헤드리스는 기본 read-only(O2, O8).

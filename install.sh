@@ -116,12 +116,15 @@ if [ -n "$project" ]; then
   fi
   echo "[repo 적용, 커밋 대상] $root"
   cd "$root" || exit 1
+  fx=""   # 실행 권한을 git에 기록할 파일(Windows는 파일 시스템에 실행 권한이 없다)
   [ -e .sstack ] || { echo "sstack을 적용한 repo다(install.sh --project). 작업 문서(intent/·units/·spec/·plan/)는 이 repo 루트에 두고 커밋한다." > .sstack; echo "  만듦: .sstack (sstack 적용 표시. 커밋해야 worktree에서도 repo 모드로 동작한다)"; }
   if [ -e AGENTS.md ]; then echo "  있음: AGENTS.md (그대로 둔다)"; else cp "$T/AGENTS.md" AGENTS.md; echo "  만듦: AGENTS.md (명령어·주의할 점을 채운다)"; fi
   if [ ! -e CLAUDE.md ]; then cp "$T/CLAUDE.md" CLAUDE.md; echo "  만듦: CLAUDE.md"
   elif ! grep -qx '@AGENTS.md' CLAUDE.md; then echo "  있음: CLAUDE.md 에 @AGENTS.md 줄이 없다. CLAUDE.md가 있으면 Claude Code는 AGENTS.md를 직접 읽지 않으므로 이 줄을 더한다."
   else echo "  있음: CLAUDE.md"; fi
-  if [ -e .claude/settings.json ]; then echo "  있음: .claude/settings.json (그대로 둔다)"; else mkdir -p .claude; cp "$T/claude/settings.json" .claude/settings.json; echo "  만듦: .claude/settings.json"; fi
+  if [ -e .claude/settings.json ]; then echo "  있음: .claude/settings.json (그대로 둔다. Stop 훅과 deny는 $T/claude/settings.json을 보고 직접 더한다)"; else mkdir -p .claude; cp "$T/claude/settings.json" .claude/settings.json; echo "  만듦: .claude/settings.json (Stop 훅, 되돌릴 수 없는 명령·검사 파일 수정 deny)"; fi
+  if [ -e .claude/hooks/on-stop.sh ]; then echo "  있음: .claude/hooks/on-stop.sh"; else mkdir -p .claude/hooks; cp "$T/claude/hooks/on-stop.sh" .claude/hooks/on-stop.sh; chmod +x .claude/hooks/on-stop.sh; echo "  만듦: .claude/hooks/on-stop.sh (멈추기 전에 scripts/check.sh 실행, 기본은 클라우드 세션에서만)"; fx="$fx .claude/hooks/on-stop.sh"; fi
+  if [ -e scripts/check.sh ]; then echo "  있음: scripts/check.sh"; else mkdir -p scripts; cp "$T/scripts/check.sh" scripts/check.sh; chmod +x scripts/check.sh; echo "  만듦: scripts/check.sh (checks에 이 repo의 빠른 검사 명령을 적는다)"; fx="$fx scripts/check.sh"; fi
   while IFS= read -r l; do [ -n "$l" ] && add_lines .gitignore "$l"; done < "$T/gitignore"
   while IFS= read -r l; do [ -n "$l" ] && add_lines .gitattributes "$l"; done < "$T/gitattributes"
   while IFS= read -r l; do [ -n "$l" ] && add_lines .worktreeinclude "$l"; done < "$T/worktreeinclude"
@@ -132,10 +135,11 @@ if [ -n "$project" ]; then
   else
     mkdir -p .githooks; cp "$H/core/git-hooks/commit-msg" .githooks/commit-msg; chmod +x .githooks/commit-msg
     git config core.hooksPath .githooks && echo "  commit-msg 훅: .githooks/commit-msg (core.hooksPath는 커밋되지 않아 clone마다 이 명령을 다시 실행한다)"
-    hookx="git update-index --chmod=+x .githooks/commit-msg; "
+    fx="$fx .githooks/commit-msg"
   fi
   if git remote | grep -q . && [ -z "$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)" ]; then echo "  origin/HEAD가 없다: git remote set-head origin -a"; fi
-  echo "  만든 파일을 확인하고 커밋한다: git add -A; ${hookx:-}git commit -m \"Add sstack project files\""
+  [ -n "$fx" ] && chx="git update-index --chmod=+x$fx; "
+  echo "  만든 파일을 확인하고 커밋한다: git add -A; ${chx:-}git commit -m \"Add sstack project files\""
   echo "완료."; exit 0
 fi
 

@@ -77,10 +77,11 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 |---|---|---|
 | When | 그 repo를 나만 쓰거나, 팀이 하네스 사용에 합의했을 때 | 여러 사람이 쓰는데 팀이 합의하지 않았을 때 |
 | Work docs | repo 루트의 `intent/`·`units/`·`spec/`·`plan/` (커밋) | `~/.sstack/projects/<repo 키>/` (커밋 안 함) |
-| Repo files | `AGENTS.md`, `CLAUDE.md`(`@AGENTS.md`), `.claude/settings.json`, `.gitignore`·`.gitattributes`·`.worktreeinclude` 줄, `.sstack`(적용 표시) | 없음 (`.git/info/exclude`에 `.claude/worktrees/`만 더함) |
+| Repo files | `AGENTS.md`, `CLAUDE.md`(`@AGENTS.md`), `.claude/settings.json`, `.claude/hooks/on-stop.sh`, `scripts/check.sh`, `.gitignore`·`.gitattributes`·`.worktreeinclude` 줄, `.sstack`(적용 표시) | 없음 (`.git/info/exclude`에 `.claude/worktrees/`만 더함) |
 | commit-msg hook | `.githooks/commit-msg`. husky·pre-commit·lefthook이나 다른 `core.hooksPath`가 있으면 건너뜀 | 쓰지 않음 |
 
 - 작업 문서 규칙은 두 방식 모두 사용자 지침(`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`)에 있다. `--project`로 만든 `AGENTS.md`에는 그 repo의 명령어와 주의할 점을 채운다.
+- `scripts/check.sh`의 `checks`에 그 repo의 빠른 검사 명령을 적는다. Stop 훅이 Claude가 멈추기 전에 이 파일을 실행해, 실패하면 되돌려 보낸다(연속 세 번 실패하면 멈춤). 훅은 샌드박스 밖에서 돌아 기본은 클라우드 세션에서만 실행한다. 로컬에서도 돌리려면 `SSTACK_STOP_CHECK_LOCAL=1`을 둔다.
 - `--project`로 만든 파일은 확인한 뒤 직접 커밋한다. `core.hooksPath`는 커밋되지 않으므로 clone마다 `--project`를 다시 실행한다.
 - repo 키는 origin URL(없으면 공유 `.git` 폴더 경로)로 만든다. 같은 repo의 모든 worktree가 같은 작업 문서 폴더를 쓴다.
 - 기본 브랜치가 `main`이 아니면 `git remote set-head origin -a`로 `origin/HEAD`를 맞춘다.

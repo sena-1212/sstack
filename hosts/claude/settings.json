@@ -7,7 +7,14 @@
       "Read(.env.*)",
       "Read(secrets/**)",
       "Read(*.pem)",
-      "Read(*.key)"
+      "Read(*.key)",
+      "Bash(git * --hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git stash drop *)",
+      "Bash(git clean *)",
+      "Bash(git restore *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh api *merge*)"
     ]
   },
   "sandbox": {

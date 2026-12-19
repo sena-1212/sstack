@@ -7,6 +7,7 @@
 - 테스트 전체: `<명령>`
 - 테스트 하나: `<명령>`
 - 린트·포맷: `<명령>`
+- 검사 묶음: `bash scripts/check.sh` (Stop 훅이 멈추기 전에 실행한다. 위 명령 중 빠른 것을 그 파일의 checks에 적는다)
 
 ## 하지 말 것
 - <건드리면 안 되는 곳과 이유. 예외가 없는 경로는 .claude/settings.json의 permissions.deny에도 Edit(경로)로 적는다>
