@@ -83,6 +83,7 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 - 작업 문서 규칙은 두 방식 모두 사용자 지침(`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`)에 있다. `--project`로 만든 `AGENTS.md`에는 그 repo의 명령어와 주의할 점을 채운다.
 - `scripts/check.sh`의 `checks`에 그 repo의 빠른 검사 명령을 적는다. Stop 훅이 Claude가 멈추기 전에 이 파일을 실행해, 실패하면 되돌려 보낸다(세 번 되돌린 뒤에도 실패하면 멈추게 둔다). 훅은 샌드박스 밖에서 돌아 기본은 클라우드 세션에서만 실행한다. 로컬에서도 돌리려면 `SSTACK_STOP_CHECK_LOCAL=1`을 둔다.
 - `--project`로 만든 파일은 확인한 뒤 직접 커밋한다. `core.hooksPath`는 커밋되지 않으므로 clone마다 `--project`를 다시 실행한다.
+- sstack을 업데이트한 뒤 `--project`를 다시 실행하면 sstack이 관리하는 부분만 최신으로 맞춘다. `.claude/settings.json`에는 템플릿의 deny와 훅 중 빠진 것만 더하고 직접 넣은 항목은 그대로 둔다. `.claude/hooks/on-stop.sh`는 템플릿으로 덮어쓴다. `AGENTS.md`, `CLAUDE.md`, `scripts/check.sh`는 건드리지 않는다. 바뀐 파일이 있으면 그 repo에 커밋한다.
 - repo 키는 origin URL(없으면 공유 `.git` 폴더 경로)로 만든다. 같은 repo의 모든 worktree가 같은 작업 문서 폴더를 쓴다.
 - 기본 브랜치가 `main`이 아니면 `git remote set-head origin -a`로 `origin/HEAD`를 맞춘다.
 

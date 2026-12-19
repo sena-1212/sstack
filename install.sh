@@ -122,8 +122,25 @@ if [ -n "$project" ]; then
   if [ ! -e CLAUDE.md ]; then cp "$T/CLAUDE.md" CLAUDE.md; echo "  만듦: CLAUDE.md"
   elif ! grep -qx '@AGENTS.md' CLAUDE.md; then echo "  있음: CLAUDE.md 에 @AGENTS.md 줄이 없다. CLAUDE.md가 있으면 Claude Code는 AGENTS.md를 직접 읽지 않으므로 이 줄을 더한다."
   else echo "  있음: CLAUDE.md"; fi
-  if [ -e .claude/settings.json ]; then echo "  있음: .claude/settings.json (그대로 둔다. Stop 훅과 deny는 $T/claude/settings.json을 보고 직접 더한다)"; else mkdir -p .claude; cp "$T/claude/settings.json" .claude/settings.json; echo "  만듦: .claude/settings.json (Stop 훅, 되돌릴 수 없는 명령·검사 파일 수정 deny)"; fi
-  if [ -e .claude/hooks/on-stop.sh ]; then echo "  있음: .claude/hooks/on-stop.sh"; else mkdir -p .claude/hooks; cp "$T/claude/hooks/on-stop.sh" .claude/hooks/on-stop.sh; chmod +x .claude/hooks/on-stop.sh; echo "  만듦: .claude/hooks/on-stop.sh (멈추기 전에 scripts/check.sh 실행, 기본은 클라우드 세션에서만)"; fx="$fx .claude/hooks/on-stop.sh"; fi
+  # .claude/settings.json: 없으면 템플릿을 복사하고, 있으면 템플릿의 deny 규칙과 훅 중 빠진 것만 더한다(사용자가 넣은 항목은 그대로 둔다).
+  if [ ! -e .claude/settings.json ]; then mkdir -p .claude; cp "$T/claude/settings.json" .claude/settings.json; echo "  만듦: .claude/settings.json (Stop 훅, 되돌릴 수 없는 명령·검사 파일 수정 deny)"
+  else
+    merged=$(jq --slurpfile t "$T/claude/settings.json" '
+      ($t[0]) as $tpl
+      | .permissions.deny = reduce ($tpl.permissions.deny // [])[] as $r ((.permissions.deny // []); if any(.[]; . == $r) then . else . + [$r] end)
+      | reduce (($tpl.hooks // {}) | to_entries[]) as $e (.;
+          ([$e.value[].hooks[]?.command]) as $want
+          | if any((.hooks[$e.key] // [])[].hooks[]?.command; . as $c | $want | any(. == $c)) then .
+            else .hooks[$e.key] = ((.hooks[$e.key] // []) + $e.value) end)' .claude/settings.json | tr -d '\r') \
+      || { echo "  건너뜀: .claude/settings.json 을 JSON으로 읽지 못했다. $T/claude/settings.json 을 보고 직접 맞춘다."; merged=""; }
+    if [ -n "$merged" ] && [ "$(jq -S . .claude/settings.json | tr -d '\r')" != "$(printf '%s' "$merged" | jq -S . | tr -d '\r')" ]; then
+      printf '%s\n' "$merged" > .claude/settings.json; echo "  갱신: .claude/settings.json (sstack 템플릿의 deny·훅 중 빠진 것을 더함. 기존 항목은 그대로)"
+    elif [ -n "$merged" ]; then echo "  있음: .claude/settings.json"; fi
+  fi
+  # on-stop.sh는 sstack이 관리하는 파일이라 템플릿과 다르면 새로 복사한다. scripts/check.sh는 repo가 채우는 파일이라 덮어쓰지 않는다.
+  if [ ! -e .claude/hooks/on-stop.sh ]; then mkdir -p .claude/hooks; cp "$T/claude/hooks/on-stop.sh" .claude/hooks/on-stop.sh; chmod +x .claude/hooks/on-stop.sh; echo "  만듦: .claude/hooks/on-stop.sh (멈추기 전에 scripts/check.sh 실행, 기본은 클라우드 세션에서만)"; fx="$fx .claude/hooks/on-stop.sh"
+  elif [ "$(tr -d '\r' < .claude/hooks/on-stop.sh)" != "$(tr -d '\r' < "$T/claude/hooks/on-stop.sh")" ]; then cp "$T/claude/hooks/on-stop.sh" .claude/hooks/on-stop.sh; chmod +x .claude/hooks/on-stop.sh; echo "  갱신: .claude/hooks/on-stop.sh (sstack 템플릿과 맞춤)"; fx="$fx .claude/hooks/on-stop.sh"
+  else echo "  있음: .claude/hooks/on-stop.sh"; fi
   if [ -e scripts/check.sh ]; then echo "  있음: scripts/check.sh"; else mkdir -p scripts; cp "$T/scripts/check.sh" scripts/check.sh; chmod +x scripts/check.sh; echo "  만듦: scripts/check.sh (checks에 이 repo의 빠른 검사 명령을 적는다)"; fx="$fx scripts/check.sh"; fi
   while IFS= read -r l; do [ -n "$l" ] && add_lines .gitignore "$l"; done < "$T/gitignore"
   while IFS= read -r l; do [ -n "$l" ] && add_lines .gitattributes "$l"; done < "$T/gitattributes"

@@ -119,7 +119,16 @@ project() {
   [ "$(st c SSTACK_STOP_CHECK_LOCAL=1)" = 2 ] || { echo "FAIL: SSTACK_STOP_CHECK_LOCAL=1"; exit 1; }
   git checkout -q -- scripts/check.sh 2>/dev/null || cp "$H/core/templates/project/scripts/check.sh" scripts/check.sh
   [ "$(st d CLAUDE_CODE_REMOTE=true)" = 0 ] || { echo "FAIL: 통과한 검사를 막음"; exit 1; }
-  n=$(bash "$H/install.sh" --project | grep -c '추가\|만듦' || true); [ "$n" = 0 ] || { echo "FAIL: 다시 실행했는데 바뀐 것이 $n 개"; exit 1; }
+  n=$(bash "$H/install.sh" --project | grep -c '추가\|만듦\|갱신' || true); [ "$n" = 0 ] || { echo "FAIL: 다시 실행했는데 바뀐 것이 $n 개"; exit 1; }
+  # 이미 있는 settings.json: 사용자 항목은 두고 템플릿의 deny·Stop 훅 중 빠진 것만 더한다. 다시 실행하면 바뀌지 않는다. on-stop.sh가 템플릿과 다르면 새로 복사한다.
+  printf '{"permissions":{"deny":["Read(./x)","Bash(git clean *)"]},"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo mine"}]}]},"model":"opus"}' > .claude/settings.json
+  echo "# 고친 내용" >> .claude/hooks/on-stop.sh
+  o=$(bash "$H/install.sh" --project); printf '%s\n' "$o" | grep -q '갱신: .claude/settings.json' || { echo "FAIL: 기존 settings.json에 템플릿 항목을 더하지 않음"; exit 1; }
+  [ "$(jq -r '.model' .claude/settings.json)" = opus ] && jq -e '.permissions.deny | index("Read(./x)") and index("Bash(git restore *)")' .claude/settings.json >/dev/null \
+    && [ "$(jq '[.permissions.deny[] | select(. == "Bash(git clean *)")] | length' .claude/settings.json)" = 1 ] \
+    && [ "$(jq '[.hooks.Stop[].hooks[].command] | length' .claude/settings.json)" = 2 ] || { echo "FAIL: settings.json 병합 결과"; cat .claude/settings.json; exit 1; }
+  cmp -s .claude/hooks/on-stop.sh "$H/core/templates/project/claude/hooks/on-stop.sh" || { echo "FAIL: on-stop.sh를 템플릿으로 갱신하지 않음"; exit 1; }
+  n=$(bash "$H/install.sh" --project | grep -c '추가\|만듦\|갱신' || true); [ "$n" = 0 ] || { echo "FAIL: 병합 뒤 다시 실행했는데 바뀐 것이 $n 개"; exit 1; }
   cd "$R/l" && git init -q -b main && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m i
   git remote add origin https://github.com/team/app.git
   bash "$H/install.sh" --project --local

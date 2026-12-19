@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # .claude/hooks/on-stop.sh — Claude가 멈추려 할 때 scripts/check.sh를 돌린다. 실패하면 종료 코드 2로 되돌려 보내고, 세 번 되돌려 보낸 뒤에도 실패하면 멈추게 둔다.
+# sstack이 관리하는 파일이다. install.sh --project를 다시 실행하면 템플릿으로 덮어쓰므로 고치지 않는다. 검사 내용은 scripts/check.sh에서 바꾼다.
 # 종료 코드 1은 Claude Code가 훅 자체의 오류로 보고 Claude를 그냥 끝내므로, 검사 실패는 2로 바꾼다. 훅 출력은 10,000자 상한이 있어 실패 출력은 끝부분만 보낸다.
 # 훅은 샌드박스 밖에서 돌기 때문에 기본은 클라우드 세션에서만 실행한다. 로컬에서도 돌리려면 SSTACK_STOP_CHECK_LOCAL=1을 둔다.
 [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || [ "${SSTACK_STOP_CHECK_LOCAL:-}" = "1" ] || exit 0
