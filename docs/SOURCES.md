@@ -55,6 +55,7 @@
 | O6 | Codex 공식 문서: Hooks (`SessionStart` `compact`, `PreCompact` stdout 무시, 출력 약 2,500토큰, `/hooks` 신뢰, `commandWindows`) — `official-docs/codex-hooks.txt` |
 | O7 | Codex 공식 문서: AGENTS.md (루트→시작 폴더, 32 KiB) — `official-docs/codex-agents-md.txt` |
 | O8 | Codex 공식 문서: Non-interactive (`codex exec` 기본 read-only) — `official-docs/codex-noninteractive.txt` |
+| O9 | Codex 공식 문서: Windows app (기본은 Windows 네이티브 에이전트, 명령은 PowerShell에서 실행) — https://developers.openai.com/codex/app/windows |
 | E1 | Testing Agent Skills Systematically with Evals (OpenAI, 2026-01-22) — https://developers.openai.com/blog/eval-skills |
 | AG | Antigravity 공식 문서 요약(hooks, skills, rules, features; 원문이 아닌 요약본) — `official-docs/antigravity-docs-summary.md` |
 
@@ -151,6 +152,7 @@
 | R21 | gsd-build/get-shit-done (`.planning/ROADMAP.md`·`STATE.md`, `phase_branch_template`, `audit-milestone`, `gsd-session-state.sh`) |
 | R22 | modu-ai/moai-adk (`.moai/specs/SPEC-*`, "split the SPEC", `feat/SPEC-XXX`, `session_start_compact.go`) |
 | R23 | tzachbon/smart-ralph (`specs/_epics/<epic>/epic.md`, `.current-spec` 포인터, SessionStart 목표 한 줄) |
+| R24 | oh-my-openagent `omo-codex` 규칙 `windows-git-bash.md` (Windows 네이티브 Codex에서 Git Bash 우선, PATH에 없으면 `C:\Program Files\Git\bin\bash.exe`, PowerShell은 Windows 전용 작업에만), openai/codex 이슈 #16717 (Windows 에이전트 셸이 PowerShell로 고정) |
 
 ## 커뮤니티 (`community/`)
 | 코드 | 스레드 |
