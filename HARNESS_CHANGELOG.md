@@ -14,3 +14,4 @@
 - `2026-12-20 | 되돌릴 수 없는 git 명령과 merge를 사용자 설정·템플릿 deny에 추가 | 이유: 지켜보지 않는 세션에서 되돌릴 수 없는 실수는 규칙으로 막으라는 공식 권고 | 예상: 커밋하지 않은 변경 유실 없음 | 결과: | 모델: claude-opus-5-5`
 - `2026-12-20 | retro: 반복 실패를 테스트·린트·훅·eval 케이스·REVIEW.md 한 줄로 막는 안을 먼저 제안 | 이유: 같은 버그가 두 번 지나가지 않게(공식 블로그) | 예상: 지침 한 줄 제안 감소, 검사로 옮기는 제안 증가 | 결과: | 모델: claude-opus-5-5`
 - `2026-12-20 | 공통 지침: Windows에서 sstack 스크립트는 Git Bash로 실행(PowerShell에서는 Git Bash 절대 경로) | 이유: Claude Code의 PowerShell 도구와 Codex 네이티브 에이전트가 PowerShell에서 bash를 부르면 WSL bash로 갈 수 있음 | 예상: Windows에서 skill 스크립트 실행 실패 없음 | 결과: | 모델: claude-opus-5-5`
+- `2026-12-20 | 한 달 점검에 repo별 PR 이력 점검(최근 merge된 PR 50개의 리뷰 댓글·revert에서 반복 문제 → 테스트·린트·REVIEW.md 제안) 추가 | 이유: retro는 세션 하나만 봐서 여러 PR에 걸친 반복 버그를 못 잡음(공식 블로그) | 예상: 같은 버그가 두 번 merge되는 일 감소 | 결과: | 모델: claude-opus-5-5`

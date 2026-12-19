@@ -90,7 +90,8 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 
 1. 처음 Claude Code를 열면 SessionStart 훅이 오늘 날짜와 지금 모델을 기준으로 기록한다. 알림은 뜨지 않는다.
 2. 그 뒤 모델이 바뀌었거나 마지막 점검 뒤 30일이 지나면 무엇이 바뀌었는지와 할 일을 알린다. 기록하지 않으면 1일, 2일 뒤, 그 뒤로는 7일마다 다시 알린다.
-3. 점검을 마치면 Claude에게 "하네스 점검 끝났어"라고 말한다. Claude가 `core/scripts/audit-done.sh`로 날짜와 모델을 기록한다.
+3. 같은 때 작업하는 repo마다, 그 repo에서 연 Claude에게 "최근 merge된 PR 50개의 리뷰 댓글과 revert에서 두 번 이상 나온 문제를 찾아 테스트, 린트 규칙, 안 되면 REVIEW.md 한 줄을 제안해 줘"라고 맡긴다. `gh`가 필요해 로컬에서 한다. `retro`는 세션 하나만 보므로 여러 PR에 걸쳐 반복되는 버그는 여기서 잡는다.
+4. 점검을 마치면 Claude에게 "하네스 점검 끝났어"라고 말한다. Claude가 `core/scripts/audit-done.sh`로 날짜와 모델을 기록한다.
 
 점검 방법은 구성안 4-1절에 있다. 기록은 `~/agent-harness/.state/`에 있고 git에 넣지 않는다(컴퓨터마다 다름). 수정은 `retro` 제안 중 승인한 것만 적용하고 `HARNESS_CHANGELOG.md`에 한 줄 남긴다.
 

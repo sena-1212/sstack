@@ -159,6 +159,7 @@ repo 적용 --project --local: repo에는 .git/info/exclude만, 작업 문서는
 | skill을 고칠 때 | eval로 skill이 있을 때와 없을 때를 비교(4-4) | D3, E1 |
 | 모델·Claude Code를 크게 업데이트했을 때 | `/doctor prompt-audit`, `/skill-doctor`. 필요하면 eval 재실행 | D2, D3, P9, L5, T3 |
 | 한 달에 한 번 | 위 점검 반복. 선택: `/context all`, 안 쓰는 훅·규칙 빼 보기, `plan-sync.log`로 commit-msg 모드 정하기, changelog "결과" 칸 채우기 | D2, D3, T3, T4, A1, B1, E3, D1 |
+| 한 달에 한 번 (작업하는 repo마다) | 최근 merge된 PR 50개의 리뷰 댓글과 revert에서 두 번 이상 나온 문제를 찾아, CI나 REVIEW.md가 아직 못 잡는 것에 테스트·린트 규칙, 안 되면 REVIEW.md 한 줄을 제안받는다. 그 repo에서 로컬로 실행한다(클라우드에서는 `gh pr`가 동작하지 않음). `retro`는 세션 하나만 보므로 여러 PR에 걸친 반복은 여기서 잡는다 | A10 (사용자 결정 2026-12-20) |
 | 느리거나 사용량이 많을 때 | `/usage`로 확인 | D1, D23 |
 
 - 매 세션 자동으로 고치지 않는다. 한 작업의 교훈은 다른 작업에 맞지 않았다(P4). 한 번 지적으로 바로 규칙을 만들지 않는다(L1, A1).
