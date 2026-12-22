@@ -32,3 +32,4 @@
 - `2026-12-22 | 공통 지침의 작업 문서 절을 7줄에서 3줄로 줄이고 나머지는 skill에 둠 | 이유: 모든 세션에서 읽히는 지침은 짧게(Best practices) | 예상: 문서 규칙을 어기는 일이 늘지 않음 | 결과: | 모델: claude-opus-5-6`
 - `2026-12-22 | units 목록을 intent의 단위 표로 합쳐 승인 한 번 줄임. 예전 units 파일은 계속 읽음 | 이유: 근거였던 8월 플레이북보다 최신 문서가 단순함 | 예상: 큰 기능의 승인 세 번 → 두 번 | 결과: | 모델: claude-opus-5-6`
 - `2026-12-22 | install.sh --project가 예전 units 파일을 intent의 단위 표로 옮기고 spec·plan의 경로를 고침 | 이유: 이미 쓰던 repo에서 두 방식이 섞임 | 예상: 단위 표가 한 곳에만 있음 | 결과: | 모델: claude-opus-5-6`
+- `2026-12-23 | 사용자 설정·템플릿 deny에 git stash clear 추가 | 이유: 하나만 지우는 stash drop은 막으면서 전부 지우는 stash clear는 빠져 있었음(liftoff PR 리뷰) | 예상: 보관한 변경 유실 없음 | 결과: | 모델: claude-opus-5-6`
