@@ -7,19 +7,19 @@ skill 5개, Claude Code 훅 3종(`SessionStart`, `PreCompact`, `PostToolUse`), �
 ## Workflow
 
 1. **브랜치.** 작업용 브랜치에서 시작한다. 동시에 여러 작업을 할 때만 `claude -w <이름>`으로 worktree를 나눈다.
-2. **정의.** `spec`이 질문으로 요구를 좁혀 spec(문제, 요구, 완료 기준, 검증 방법)을 쓰고 승인받는다. PR 하나에 들어가지 않는 기능이면 intent와 PR 단위로 나눈 units 목록을 먼저 승인받고, 단위마다 브랜치·spec·PR을 하나씩 둔다.
-3. **구현.** `/clear` 뒤 "구현해 줘"라고 하면 된다. SessionStart 훅이 작업 문서 경로를 넣고, Claude가 `plan/<이름>.md`에 작업 순서와 결정을 적으면서 구현한다. plan은 따로 승인하지 않는다. 데이터 마이그레이션, 인증, 결제처럼 되돌리기 어려운 작업만 plan mode로 먼저 승인한다. 멈추기 전에는 Stop 훅이 `scripts/check.sh`를 돌린다.
-4. **확인.** `check-spec`이 새 컨텍스트에서 완료 기준을 실행해 확인하고, 구현을 spec과 대조해 근거와 함께 보고한다.
+2. **정의.** `spec`이 질문으로 요구를 좁혀 spec(문제, 요구, 완료 기준, 검증 방법)을 쓰고 승인받는다. PR 하나에 들어가지 않는 기능이면 PR 단위 목록을 담은 intent 하나를 먼저 승인받고, 단위마다 브랜치·spec·PR을 하나씩 둔다.
+3. **구현.** `/clear` 뒤 "구현해 줘"라고 하면 된다. SessionStart 훅이 작업 문서 경로를 넣고, Claude가 `plan/<이름>.md`에 정한 것과 확인한 결과를 적으면서 구현한다. plan은 따로 승인하지 않는다. 데이터 마이그레이션, 인증, 결제처럼 되돌리기 어려운 작업만 plan mode로 먼저 승인한다. 멈추기 전에는 Stop 훅이 `scripts/check.sh`를 돌린다.
+4. **확인.** `check-spec`이 새 컨텍스트에서 구현을 spec과 대조해 근거와 함께 보고한다. 구현하면서 남긴 실행 기록을 쓰고, 기록이 없는 기준만 직접 실행한다.
 5. **제출.** `/ship`(Claude Code) 또는 `gh pr create`로 PR을 연다. merge는 사람이 한다.
 
-작업 문서(intent·units·spec·plan)는 repo 루트나 repo 밖 `~/.sstack/projects/<repo 키>/`에 있다(Apply to a project). repo에 있으면 커밋하고, repo 밖이면 저장만 한다. 지금 작업 이름은 `work-docs.sh --name`이 정한다: 브랜치 이름에서 `worktree-`를 떼고 `/`를 `-`로 바꾼 것이고, 브랜치 이름과 다르게 쓰려면 `work-docs.sh --set-name <이름>`으로 연결한다(연결은 브랜치마다 git 설정에 저장되고 커밋되지 않는다). compaction이나 `/clear` 뒤에는 SessionStart 훅이 있는 문서의 경로, 목표 한 줄, plan 진행과 다음 항목, 단위 진행을 넣는다.
+작업 문서(intent·spec·plan)는 repo 루트나 repo 밖 `~/.sstack/projects/<repo 키>/`에 있다(Apply to a project). repo에 있으면 커밋하고, repo 밖이면 저장만 한다. 지금 작업 이름은 `work-docs.sh --name`이 정한다: 브랜치 이름에서 `worktree-`를 떼고 `/`를 `-`로 바꾼 것이고, 브랜치 이름과 다르게 쓰려면 `work-docs.sh --set-name <이름>`으로 연결한다(연결은 브랜치마다 git 설정에 저장되고 커밋되지 않는다). compaction이나 `/clear` 뒤에는 SessionStart 훅이 있는 문서의 경로, 목표 한 줄, plan 진행과 다음 항목, 단위 진행을 넣는다.
 
 ## Skills
 
 | Skill | Invoke | What it does |
 |---|---|---|
-| [`spec`](core/skills/spec/SKILL.md) | 자동 | 질문으로 요구를 좁혀 spec을 승인받고 저장한다(repo에 있으면 커밋). PR 하나보다 크면 intent와 units 목록을 먼저 승인받는다. |
-| [`check-spec`](core/skills/check-spec/SKILL.md) | 자동 | 완료 기준을 실행해 확인하고, 빠진 요구와 요청하지 않은 변경을 근거와 함께 보고한다. 마지막 단위면 기능 전체 연결도 확인한다. |
+| [`spec`](core/skills/spec/SKILL.md) | 자동 | 질문으로 요구를 좁혀 spec을 승인받고 저장한다(repo에 있으면 커밋). PR 하나보다 크면 PR 단위 목록을 담은 intent를 먼저 승인받는다. |
+| [`check-spec`](core/skills/check-spec/SKILL.md) | 자동 | 빠진 요구, 테스트 없는 경계 조건, 요청하지 않은 변경을 근거와 함께 보고한다. 실행 기록이 없는 완료 기준만 직접 실행한다. 마지막 단위면 기능 전체 연결도 확인한다. |
 | [`handoff`](core/skills/handoff/SKILL.md) | `/handoff` | 세션을 비우기 전에 다음 세션이 이어 갈 내용을 plan에 남긴다. |
 | [`retro`](core/skills/retro/SKILL.md) | `/retro` | 끝난 세션을 돌아보고 하네스 수정안을 제안한다. 적용은 승인한 것만 한다. |
 | [`consult`](core/skills/consult/SKILL.md) | `/consult codex\|agy` | 다른 에이전트 CLI에 작업 문서와 질문을 넘겨 두 번째 의견을 받는다. |
@@ -77,7 +77,7 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 | | `--project` | `--project --local` |
 |---|---|---|
 | When | 그 repo를 나만 쓰거나, 팀이 하네스 사용에 합의했을 때 | 여러 사람이 쓰는데 팀이 합의하지 않았을 때 |
-| Work docs | repo 루트의 `intent/`·`units/`·`spec/`·`plan/` (커밋) | `~/.sstack/projects/<repo 키>/` (커밋 안 함) |
+| Work docs | repo 루트의 `intent/`·`spec/`·`plan/` (커밋) | `~/.sstack/projects/<repo 키>/` (커밋 안 함) |
 | Repo files | `AGENTS.md`, `CLAUDE.md`(`@AGENTS.md`), `.claude/settings.json`, `.claude/hooks/on-stop.sh`, `scripts/check.sh`, `.gitignore`·`.gitattributes`·`.worktreeinclude` 줄, `.sstack`(적용 표시) | 없음 (`.git/info/exclude`에 `.claude/worktrees/`만 더함) |
 
 - 작업 문서 규칙은 두 방식 모두 사용자 지침(`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`)에 있다. `--project`로 만든 `AGENTS.md`에는 그 repo의 명령어와 주의할 점을 채운다.

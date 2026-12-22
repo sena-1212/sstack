@@ -72,6 +72,13 @@ hooks() {
   for want in 'units units/big.md' 'intent intent/big.md' '목표: 큰 기능' '단위 진행: 1/2 완료'; do
     echo "$out" | grep -qF -- "$want" || { echo "FAIL: 단위 compact 출력에 '$want' 없음"; echo "$out"; exit 1; }
   done
+  # 단위 표가 intent의 '## 단위' 섹션에 있는 기능(CRLF)
+  git checkout -qb big3-1-a; printf '상위: intent/big3.md\n\n## 요구\n' > spec/big3-1-a.md
+  printf '## 원하는 결과\r\n표가 든 기능\r\n\r\n## 단위\r\n| 단위 | 범위 | 의존 | 상태 |\r\n|---|---|---|---|\r\n| big3-1-a | a | - | 완료 |\r\n| big3-2-b | b | - | 대기 |\r\n| big3-3-c | c | - | 진행 |\r\n' > intent/big3.md
+  out=$(jq -n --arg cwd "$(nat "$R")" '{source:"clear",cwd:$cwd}' | bash "$HOME/.claude/hooks/session-start.sh")
+  for want in 'intent intent/big3.md' '목표: 표가 든 기능' '단위 진행: 1/3 완료'; do
+    echo "$out" | grep -qF -- "$want" || { echo "FAIL: intent 단위 표 출력에 '$want' 없음"; echo "$out"; exit 1; }
+  done
   git checkout -q worktree-feat/x
   [ "$(bash "$H/core/scripts/work-docs.sh" --name | tr -d '\r')" = feat-x ] || { echo "FAIL: 다른 브랜치는 그 브랜치 이름을 써야 한다"; exit 1; }
   git checkout -q feat/u1

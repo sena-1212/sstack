@@ -39,7 +39,7 @@ if [ "$src" = compact ] || [ "$src" = clear ]; then
   [ "$base" = "$root" ] && loc="" || loc="$base/"                            # repo 밖(--local)이면 절대 경로로 보여 준다
   name=$(bash "$HOME/agent-harness/core/scripts/work-docs.sh" --name "$root") || exit 0   # detached HEAD
   sp="$base/spec/$name.md"; pl="$base/plan/$name.md"
-  # 여러 PR로 나눈 기능이면 spec 첫 줄들에 상위 intent·units 경로가 있다. 없으면 같은 이름의 intent를 쓴다.
+  # 여러 PR로 나눈 기능이면 spec 첫 줄들에 상위 intent 경로가 있다(예전 작업이면 units 경로도). 없으면 같은 이름의 intent를 쓴다.
   up() { [ -f "$sp" ] && head -n 5 "$sp" | tr -d '\r' | grep -oE "$1/[^ \`,]+\.md" | head -n1; }
   it=$(up intent); it=${it:-intent/$name.md}; un=$(up units)
   if [ ! -f "$base/$it" ] && [ ! -f "$sp" ] && [ ! -f "$pl" ]; then
@@ -63,10 +63,14 @@ if [ "$src" = compact ] || [ "$src" = clear ]; then
     next=$(printf '%s\n' "$items" | grep -m1 -E '\[ \]' | sed -E 's/^- \[ \][[:space:]]*//')
     [ "$total" -gt 0 ] && echo "plan 진행: $done_n/$total 항목 체크됨.${next:+ 체크되지 않은 첫 항목: ${next:0:300}}"
   fi
-  if [ -n "$un" ] && [ -f "$base/$un" ]; then
+  # 단위 표는 intent의 '## 단위' 섹션에 있다. 예전 작업은 units/<기능>.md에 있다.
+  tbl=""
+  if [ -n "$un" ] && [ -f "$base/$un" ]; then tbl=$(tr -d '\r' < "$base/$un")
+  elif [ -f "$base/$it" ]; then tbl=$(awk '{sub(/\r$/,"")} /^## 단위/{p=1;next} /^## /{p=0} p' "$base/$it"); fi
+  if printf '%s\n' "$tbl" | grep -qE '^[[:space:]]*\|'; then
     # 표의 상태 칸(4번째)을 앞뒤 공백을 떼고 센다. 처음 두 줄은 머리글과 구분선이다.
     # LC_ALL=C: macOS awk는 문자열 비교에 로캘 정렬을 써서 UTF-8 로캘에서 '완료'와 '진행'을 같다고 본다(CI macOS에서 확인)
-    cnt=$(tr -d '\r' < "$base/$un" | grep -E '^[[:space:]]*\|' | LC_ALL=C awk -F'|' 'NR>2{gsub(/^[ \t]+|[ \t]+$/,"",$5); t++; if($5=="완료")d++} END{print d+0"/"t+0}')
+    cnt=$(printf '%s\n' "$tbl" | grep -E '^[[:space:]]*\|' | LC_ALL=C awk -F'|' 'NR>2{gsub(/^[ \t]+|[ \t]+$/,"",$5); t++; if($5=="완료")d++} END{print d+0"/"t+0}')
     echo "단위 진행: $cnt 완료."
   fi
   echo "--- 최근 커밋 ---"; git -C "$root" log --oneline -5

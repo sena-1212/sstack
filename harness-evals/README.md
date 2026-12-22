@@ -6,12 +6,12 @@
 - 실제 작업이 끝나면(PR merge 뒤) 남기고 싶은 작업을 케이스로 남긴다.
 - 폴더 하나가 케이스 하나다: `harness-evals/<작업 이름>/`
   - `case.json`: `_template/case.json` 형식. 대상 repo, 시작 커밋, 작업 이름.
-  - `intent.md`, `spec.md`: 승인된 작업 문서 사본. plan을 따로 승인한 작업이면 `plan.md`도 두고 체크박스를 모두 비운다.
-  - 여러 PR로 나눈 기능의 단위면 `units.md`도 남긴다. 작업 이름은 단위 이름이고, intent·units는 기능 이름으로 복사한다(spec 첫 줄의 상위 경로).
+  - `intent.md`, `spec.md`: 승인된 작업 문서 사본. plan을 따로 승인한 작업이면 `plan.md`도 두고 체크박스가 있으면 모두 비운다.
+  - 여러 PR로 나눈 기능의 단위면 작업 이름은 단위 이름이고, intent는 기능 이름으로 복사한다(spec 첫 줄의 상위 경로).
 
 ## 실행
-1. 대상 repo에서 시작 커밋으로 작업 이름 브랜치의 worktree를 만든다: `git worktree add -b <작업 이름> ../eval-<작업 이름> <start_commit>`. 브랜치 없이(detached HEAD) 만들면 작업 이름을 정할 수 없어 훅과 commit-msg가 동작하지 않는다.
-2. 그 worktree에 작업 문서를 `intent/`, `spec/`, `plan/` 아래 `<작업 이름>.md`로 복사하고 커밋한다. 단위면 intent·units는 `intent/<기능>.md`, `units/<기능>.md`로 복사한다.
+1. 대상 repo에서 시작 커밋으로 작업 이름 브랜치의 worktree를 만든다: `git worktree add -b <작업 이름> ../eval-<작업 이름> <start_commit>`. 브랜치 없이(detached HEAD) 만들면 작업 이름을 정할 수 없어 훅이 작업 문서를 찾지 못한다.
+2. 그 worktree에 작업 문서를 `intent/`, `spec/`, `plan/` 아래 `<작업 이름>.md`로 복사하고 커밋한다. 단위면 intent는 `intent/<기능>.md`로 복사한다.
 3. 헤드리스로 구현한다. 사람 입력 없이 끝나야 하므로 auto 모드를 붙인다.
    ```bash
    claude -p --permission-mode auto --output-format json \

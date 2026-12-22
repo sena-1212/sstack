@@ -35,7 +35,7 @@
 | D27 | Tools reference (`EnterPlanMode`, `ExitPlanMode`) — https://code.claude.com/docs/en/tools-reference |
 | D28 | Prompting Claude Opus 5.6 (2026-12-21 출시 모델: 작은 부작용에도 멈춤, 느린 테스트에 오래 머묾, 노력 수준은 medium부터, 꼭 필요한 승인은 프롬프트가 아니라 앱에서 강제) — https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6 |
 | D29 | Claude Opus 5.6 migration guide — https://platform.claude.com/docs/en/models/opus-5-6/migration-guide |
-| D30 | Prompting best practices (단계 나열보다 목표, 순서나 완전성이 중요할 때만 번호 단계, Opus 5에서는 자기 검증 지시를 뺌) — https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices |
+| D30 | Prompting best practices (단계 나열보다 목표, 순서나 완전성이 중요할 때만 번호 단계, Opus 5에서는 자기 검증 지시를 뺌). Prompting Claude Opus 5는 서브에이전트로 검증하라는 지시와 하네스의 별도 검증 단계도 빼라고 한다(https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5) — https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices |
 | D31 | Agent SDK: Claude Code features (`settingSources`를 빼면 CLI와 같은 사용자·프로젝트·로컬 설정을 읽음, settings.json 훅도 실행) — https://code.claude.com/docs/en/agent-sdk/claude-code-features |
 
 ## Anthropic · OpenAI · Google 자료
@@ -52,6 +52,7 @@
 | A9 | A practical guide to shipping with Claude Code (Addy Osmani, 2026-11-24) — `blogs/2026-11-24_claude-dev-addy-osmani_practical-guide-to-shipping-with-claude-code.md` |
 | A10 | Rethinking Claude Code best practices (Lydia Hallie, Claude Code 공식 블로그, 2026-12-16: Stop 훅과 `scripts/check.sh`, 종료 코드 2, 세 번 뒤 포기, 되돌릴 수 없는 명령 deny, 검사 파일 Edit deny, 작은 결정은 직접 내리기, 반복 버그를 테스트·린트·REVIEW.md로) — https://claude.dev/blog/rethinking-claude-code-best-practices/ |
 | A11 | Getting the most out of Opus 5.6 (Addy Osmani, Claude Code 공식 블로그, 2026-12-21: 목표와 채점 방법을 주고 방법은 열어 둠, 스케치·스크린샷을 직접 줌, 자료끼리 안 맞는 곳을 묻기, 테스트 횟수 정하기, 요청한 일만 하기, 다른 에이전트를 그대로 따르지 않기) — https://claude.dev/blog/getting-the-most-out-of-opus-5-6/ |
+| A12 | Unhobbling agent harnesses (Lance Martin, Claude Code 공식 블로그, 2026-12-08: 끝난 작업을 완료 기준으로 확인, 겹치는 검증 지시와 중간 품질 검토는 뺌, 순서나 완전성이 중요하지 않으면 단계를 적지 않음, 실패는 구체적으로 돌려보내고 재시도 횟수를 제한) — https://claude.dev/blog/unhobbling-agent-harnesses/ |
 | O1 | Inside the Codex sandbox (Michael Bolin, OpenAI, 2026-11-18) — `blogs/2026-11-18_openai-michael-bolin_inside-the-codex-sandbox.md` |
 | O2 | Codex 공식 문서: Agent approvals & security, Auto-review — https://learn.chatgpt.com/docs/agent-approvals-security, https://learn.chatgpt.com/docs/sandboxing/auto-review |
 | O3 | Codex compaction 프롬프트 — `repos/openai__codex` `codex-rs/prompts/templates/compact/prompt.md` |

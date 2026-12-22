@@ -116,7 +116,7 @@ if [ -n "$project" ]; then
     [ -f "$root/.sstack" ] && { echo "이 repo에는 이미 .sstack이 있어 repo에 커밋하는 방식(--project)으로 동작한다." >&2; exit 1; }
     base=$(bash "$H/core/scripts/work-docs.sh" --local-path "$root") || exit 1
     echo "[repo 적용, 커밋 없음] $root"
-    mkdir -p "$base/intent" "$base/units" "$base/spec" "$base/plan" && echo "  작업 문서 폴더: $base"
+    mkdir -p "$base/intent" "$base/spec" "$base/plan" && echo "  작업 문서 폴더: $base"
     excl="$(cd "$root" && cd "$(git rev-parse --git-common-dir)" && pwd -P)/info/exclude"
     add_lines "$excl" ".claude/worktrees/"
     echo "  repo에 만든 파일이 없다. 작업 규칙은 사용자 지침(~/.claude/CLAUDE.md, ~/.codex/AGENTS.md)에 있다."
@@ -126,7 +126,7 @@ if [ -n "$project" ]; then
   cd "$root" || exit 1
   can_write .claude/hooks
   fx=""   # 실행 권한을 git에 기록할 파일(Windows는 파일 시스템에 실행 권한이 없다)
-  [ -e .sstack ] || { echo "sstack을 적용한 repo다(install.sh --project). 작업 문서(intent/·units/·spec/·plan/)는 이 repo 루트에 두고 커밋한다." > .sstack; echo "  만듦: .sstack (sstack 적용 표시. 커밋해야 worktree에서도 repo 모드로 동작한다)"; }
+  [ -e .sstack ] || { echo "sstack을 적용한 repo다(install.sh --project). 작업 문서(intent/·spec/·plan/)는 이 repo 루트에 두고 커밋한다." > .sstack; echo "  만듦: .sstack (sstack 적용 표시. 커밋해야 worktree에서도 repo 모드로 동작한다)"; }
   if [ -e AGENTS.md ]; then echo "  있음: AGENTS.md (그대로 둔다)"; else cp "$T/AGENTS.md" AGENTS.md; echo "  만듦: AGENTS.md (명령어·주의할 점을 채운다)"; fi
   if [ ! -e CLAUDE.md ]; then cp "$T/CLAUDE.md" CLAUDE.md; echo "  만듦: CLAUDE.md"
   elif ! grep -qx '@AGENTS.md' CLAUDE.md; then echo "  있음: CLAUDE.md 에 @AGENTS.md 줄이 없다. CLAUDE.md가 있으면 Claude Code는 AGENTS.md를 직접 읽지 않으므로 이 줄을 더한다."

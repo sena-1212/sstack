@@ -7,7 +7,7 @@ base=$(bash "$HOME/agent-harness/core/scripts/work-docs.sh" "$root") || exit 0
 [ "$base" = "$root" ] && loc="" || loc="$base/"
 name=$(bash "$HOME/agent-harness/core/scripts/work-docs.sh" --name "$root") || exit 0
 sp="$base/spec/$name.md"
-# 여러 PR로 나눈 기능의 단위면 spec 첫 줄들에 상위 intent·units 경로가 있다(session-start.sh와 같은 방식)
+# 여러 PR로 나눈 기능의 단위면 spec 첫 줄들에 상위 intent 경로가 있다(예전 작업이면 units도. session-start.sh와 같은 방식)
 up=$([ -f "$sp" ] && head -n 5 "$sp" | tr -d '\r' | grep -oE "(intent|units)/[^ \`,]+\.md" | sed "s#^#${loc}#" | paste -sd, - | sed 's/,/, /g')
 { [ -f "$sp" ] || [ -f "$base/plan/$name.md" ]; } && echo "이 작업($name)의 문서는 ${loc}spec/$name.md 와 ${loc}plan/$name.md(있으면)이고${up:+, 상위 문서는 $up 에 있다}. 요약에는 이 경로가 들어간다."
 exit 0
