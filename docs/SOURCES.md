@@ -51,6 +51,7 @@
 | A8 | Claude Cookbook — Session memory compaction (2026-01-16) — https://platform.claude.com/cookbook/misc-session-memory-compaction |
 | A9 | A practical guide to shipping with Claude Code (Addy Osmani, 2026-11-24) — `blogs/2026-11-24_claude-dev-addy-osmani_practical-guide-to-shipping-with-claude-code.md` |
 | A10 | Rethinking Claude Code best practices (Lydia Hallie, Claude Code 공식 블로그, 2026-12-16: Stop 훅과 `scripts/check.sh`, 종료 코드 2, 세 번 뒤 포기, 되돌릴 수 없는 명령 deny, 검사 파일 Edit deny, 작은 결정은 직접 내리기, 반복 버그를 테스트·린트·REVIEW.md로) — https://claude.dev/blog/rethinking-claude-code-best-practices/ |
+| A11 | Getting the most out of Opus 5.6 (Addy Osmani, Claude Code 공식 블로그, 2026-12-21: 목표와 채점 방법을 주고 방법은 열어 둠, 스케치·스크린샷을 직접 줌, 자료끼리 안 맞는 곳을 묻기, 테스트 횟수 정하기, 요청한 일만 하기, 다른 에이전트를 그대로 따르지 않기) — https://claude.dev/blog/getting-the-most-out-of-opus-5-6/ |
 | O1 | Inside the Codex sandbox (Michael Bolin, OpenAI, 2026-11-18) — `blogs/2026-11-18_openai-michael-bolin_inside-the-codex-sandbox.md` |
 | O2 | Codex 공식 문서: Agent approvals & security, Auto-review — https://learn.chatgpt.com/docs/agent-approvals-security, https://learn.chatgpt.com/docs/sandboxing/auto-review |
 | O3 | Codex compaction 프롬프트 — `repos/openai__codex` `codex-rs/prompts/templates/compact/prompt.md` |
