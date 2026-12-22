@@ -111,6 +111,9 @@ add_lines() {   # $1 파일에 나머지 인자 줄 중 없는 줄만 더한다(
 }
 # 예전에는 단위 표를 units/<기능>.md에 따로 뒀다. intent/<기능>.md의 '## 단위'로 옮기고, 작업 문서(intent·spec·plan)에 적힌 경로도 고친다.
 # intent가 없거나 이미 '## 단위'가 있으면 어느 내용이 맞는지 알 수 없으므로 건드리지 않고 알린다.
+# Git Bash의 grep·sed·awk는 입력의 CR을 지울 수 있어, CR이 있는지는 tr로 보고 처리한 뒤 다시 붙인다(원래 줄바꿈 유지).
+has_cr() { [ "$(tr -dc '\r' < "$1" | wc -c)" -gt 0 ]; }
+eol() { awk -v cr="$1" '{printf "%s%s\n", $0, (cr?"\r":"")}'; }
 move_units() {   # $1 = 작업 문서 폴더
   [ -d "$1/units" ] || return 0
   ( cd "$1" || exit 1; t=$(mktemp)
@@ -119,16 +122,17 @@ move_units() {   # $1 = 작업 문서 폴더
       n=$(basename "$u" .md); i="intent/$n.md"
       if [ ! -f "$i" ]; then echo "  그대로 둠: $u ($i 가 없다. 직접 옮긴다)"; continue; fi
       if tr -d '\r' < "$i" | grep -q '^## 단위'; then echo "  그대로 둠: $u ($i 에 이미 '## 단위'가 있다. 비교해서 하나로 합친다)"; continue; fi
-      cr=""; grep -q $'\r' "$i" && cr=1
+      cr=""; has_cr "$i" && cr=1
       { tr -d '\r' < "$i"; [ -z "$(tail -c1 "$i")" ] || echo; printf '\n## 단위\n'
         # 제목 줄과 앞쪽 빈 줄은 빼고, 섹션이 끊기지 않게 '## ' 제목은 한 단계 내린다
         tr -d '\r' < "$u" | awk 'NR==1&&/^# /{next} !s&&!NF{next} {s=1; if(/^##/)$0="#" $0; print}'
-      } | awk -v cr="$cr" '{printf "%s%s\n", $0, (cr?"\r":"")}' > "$t" && [ -s "$t" ] && cat "$t" > "$i" || { echo "  실패: $u 를 옮기지 못했다" >&2; continue; }
+      } | eol "$cr" > "$t" && [ -s "$t" ] && cat "$t" > "$i" || { echo "  실패: $u 를 옮기지 못했다" >&2; continue; }
       rm -f "$u"; c=0
       e=$(printf '%s' "$n" | sed 's/[][\.*^$+?(){}|/]/\\&/g')
       for s in intent/*.md spec/*.md plan/*.md; do   # '상위:' 줄에서는 units 경로를 빼고, 나머지는 intent 경로로 바꾼다
         [ -f "$s" ] && grep -qF "units/$n.md" "$s" || continue
-        sed -E "/^상위:/{s/, *\`?units\/$e\.md\`?//;s/\`?units\/$e\.md\`?, *//;};s/(^|[^[:alnum:]_-])units\/$e\.md/\1intent\/$e.md/g" "$s" > "$t" && cat "$t" > "$s" && c=$((c+1))
+        cr=""; has_cr "$s" && cr=1
+        tr -d '\r' < "$s" | sed -E "/^상위:/{s/, *\`?units\/$e\.md\`?//;s/\`?units\/$e\.md\`?, *//;};s/(^|[^[:alnum:]_-])units\/$e\.md/\1intent\/$e.md/g" | eol "$cr" > "$t" && cat "$t" > "$s" && c=$((c+1))
       done
       echo "  옮김: $u → $i 의 '## 단위' (작업 문서 ${c}개의 경로 고침)"
       o=$(git grep -lF "units/$n.md" 2>/dev/null | paste -sd' ' -); [ -z "$o" ] || echo "  확인: $u 를 적은 파일이 더 있다: $o"

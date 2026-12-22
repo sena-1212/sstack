@@ -178,6 +178,7 @@ project() {
   cmp -s .claude/hooks/on-stop.sh "$H/core/templates/project/claude/hooks/on-stop.sh" || { echo "FAIL: on-stop.sh를 템플릿으로 갱신하지 않음"; exit 1; }
   n=$(bash "$H/install.sh" --project | grep -c '추가\|만듦\|갱신' || true); [ "$n" = 0 ] || { echo "FAIL: 병합 뒤 다시 실행했는데 바뀐 것이 $n 개"; exit 1; }
   # 예전 units 파일: intent의 '## 단위'로 옮기고 spec·plan의 경로를 고친다. intent가 없거나 이미 표가 있으면 그대로 둔다. 다시 실행하면 바뀌지 않는다
+  allcr() { [ "$(tr -dc '\r' < "$1" | wc -c)" -eq "$(tr -dc '\n' < "$1" | wc -c)" ]; }   # 모든 줄이 CRLF인지
   mkdir -p units intent spec plan
   printf '# old\n\n## 원하는 결과\n목표' > intent/old.md; printf '# old 단위\n\n공통 조건\n\n| 단위 | 범위 | 의존 | 상태 |\n|---|---|---|---|\n| old-1-a | a & b \\\\| c | - | 완료 |\n| old-2-b | b | 1 | 대기 |\n\n## 메모\n- m\n' > units/old.md
   printf '## 원하는 결과\r\n목표\r\n' > intent/crlf.md; printf '| 단위 | 범위 | 의존 | 상태 |\r\n|---|---|---|---|\r\n| crlf-1-a | a | - | 대기 |\r\n' > units/crlf.md
@@ -186,8 +187,8 @@ project() {
   echo '- `units/old.md`의 1단위를 완료로, `units/dup.md`는 그대로' > plan/old-1-a.md
   bash "$H/install.sh" --project > "$W/o.txt"
   { [ ! -e units/old.md ] && [ ! -e units/crlf.md ] && [ "$(cat units/no-intent.md units/dup.md | paste -sd, -)" = x,y ]; } || { echo "FAIL: units 옮기기 대상"; cat "$W/o.txt"; exit 1; }
-  { [ "$(sed -n 1p spec/old-1-a.md)" = '상위: intent/old.md' ] && grep -qxF -- '- intent/old.md의 1번, subunits/old.md' spec/old-1-a.md && [ "$(sed -n 1p spec/crlf-1-a.md)" = "$(printf '상위: `intent/crlf.md`\r')" ] && grep -qxF -- '- `intent/old.md`의 1단위를 완료로, `units/dup.md`는 그대로' plan/old-1-a.md; } || { echo "FAIL: 작업 문서의 units 경로"; cat spec/*.md plan/*.md; exit 1; }
-  { grep -qxF '| old-1-a | a & b \\| c | - | 완료 |' intent/old.md && grep -qx '### 메모' intent/old.md && grep -qx '목표' intent/old.md && ! grep -q '^# old 단위' intent/old.md && [ "$(grep -c $'\r$' intent/crlf.md)" = "$(grep -c '' intent/crlf.md)" ]; } || { echo "FAIL: intent 단위 표"; cat intent/old.md intent/crlf.md; exit 1; }
+  { [ "$(sed -n 1p spec/old-1-a.md)" = '상위: intent/old.md' ] && grep -qxF -- '- intent/old.md의 1번, subunits/old.md' spec/old-1-a.md && [ "$(sed -n 1p spec/crlf-1-a.md | tr -d '\r')" = '상위: `intent/crlf.md`' ] && allcr spec/crlf-1-a.md && grep -qxF -- '- `intent/old.md`의 1단위를 완료로, `units/dup.md`는 그대로' plan/old-1-a.md; } || { echo "FAIL: 작업 문서의 units 경로"; cat spec/*.md plan/*.md; exit 1; }
+  { grep -qxF '| old-1-a | a & b \\| c | - | 완료 |' intent/old.md && grep -qx '### 메모' intent/old.md && grep -qx '목표' intent/old.md && ! grep -q '^# old 단위' intent/old.md && allcr intent/crlf.md && [ "$(tr -dc '\r' < intent/old.md | wc -c)" -eq 0 ]; } || { echo "FAIL: intent 단위 표"; cat intent/old.md intent/crlf.md; exit 1; }
   git switch -qc old-1-a; o=$(jq -n --arg cwd "$(nat "$PWD")" '{source:"clear",cwd:$cwd}' | bash "$HOME/.claude/hooks/session-start.sh"); echo "$o" | grep -qF '단위 진행: 1/2 완료' || { echo "FAIL: 옮긴 뒤 단위 진행"; echo "$o"; exit 1; }
   s1=$(cat intent/*.md spec/*.md | cksum); bash "$H/install.sh" --project > "$W/o.txt"; { [ "$s1" = "$(cat intent/*.md spec/*.md | cksum)" ] && ! grep -q '옮김' "$W/o.txt"; } || { echo "FAIL: units를 옮긴 뒤 다시 실행했는데 바뀜"; exit 1; }
   cd "$R/l" && git init -q -b main && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m i
