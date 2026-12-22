@@ -32,7 +32,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        # macos-latest(arm64)는 runner가 모자라 시작도 못 하고 취소되는 일이 잦아 Intel macOS를 쓴다. 스크립트는 CPU 종류와 상관없다.
+        os: [windows-latest, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     permissions:
