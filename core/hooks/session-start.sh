@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # core/hooks/session-start.sh — SessionStart (Claude Code matcher: startup|compact|clear, Codex: compact)
-# compact: 지금 작업의 문서 경로, 목표 한 줄, plan 진행과 다음 항목, 단위 진행, 최근 커밋을 다시 넣는다
+# compact·clear: 지금 작업의 문서 경로, 목표 한 줄, plan 진행과 다음 항목, 단위 진행, 최근 커밋을 넣는다(spec 승인 뒤 /clear하고 바로 구현을 시작할 수 있게)
 # startup: 하네스 점검 시점을 사용자에게 알린다(다시 알리는 간격 1일 → 2일 → 7일)
 # 점검 시점이면 startup·compact·clear 때 에이전트에게 점검 완료 기록 방법을 한 줄 넣는다
 input=$(cat)
@@ -33,7 +33,7 @@ if [ "$src" = compact ] || [ "$src" = clear ]; then
   [ -n "$due" ] && agent_note
 fi
 
-if [ "$src" = compact ]; then
+if [ "$src" = compact ] || [ "$src" = clear ]; then
   root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || exit 0     # git 저장소가 아니면 조용히 끝냄
   base=$(bash "$HOME/agent-harness/core/scripts/work-docs.sh" "$root") || exit 0   # 작업 문서를 쓰지 않는 repo
   [ "$base" = "$root" ] && loc="" || loc="$base/"                            # repo 밖(--local)이면 절대 경로로 보여 준다
@@ -43,6 +43,7 @@ if [ "$src" = compact ]; then
   up() { [ -f "$sp" ] && head -n 5 "$sp" | tr -d '\r' | grep -oE "$1/[^ \`,]+\.md" | head -n1; }
   it=$(up intent); it=${it:-intent/$name.md}; un=$(up units)
   if [ ! -f "$base/$it" ] && [ ! -f "$sp" ]; then
+    [ "$src" = clear ] && exit 0                                             # 비운 뒤에는 문서가 있을 때만 알린다
     def=$(git -C "$root" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null); def=${def#origin/}
     [ "$(git -C "$root" branch --show-current)" = "${def:-main}" ] && exit 0   # 기본 브랜치에서는 출력하지 않음
     echo "현재 작업($name)에 맞는 intent·spec 파일이 없다. 작업 문서는 ${loc}intent/·${loc}spec/ 아래에 있다."; exit 0
@@ -52,7 +53,7 @@ if [ "$src" = compact ]; then
   docs=""; for k in "intent $it" "units $un" "spec spec/$name.md" "plan plan/$name.md"; do   # 있는 문서만 적는다
     set -- $k; [ -n "${2:-}" ] && [ -f "$base/$2" ] && docs="${docs:+$docs, }$1 ${loc}$2"
   done
-  echo "현재 작업은 $name 이다. compaction 뒤에는 작업 문서 본문이 대화에 없다. 문서: $docs. 두 문서가 다르면 승인된 spec이 우선이고, plan mode 초안과 저장된 plan이 다르면 저장된 plan이 기준이다."
+  echo "현재 작업은 $name 이다. 작업 문서 본문은 지금 대화에 없다. 문서: $docs. 문서끼리 다르면 승인된 spec이 우선이다."
   goal=$([ -f "$base/$it" ] && awk '{sub(/\r$/,"")} /^## 원하는 결과/{p=1;next} /^## /{p=0} p && NF{print; exit}' "$base/$it")
   [ -n "$goal" ] && echo "목표: ${goal:0:300}"
   if [ -f "$pl" ]; then

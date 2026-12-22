@@ -111,7 +111,7 @@ if [ -n "$project" ]; then
     mkdir -p "$base/intent" "$base/units" "$base/spec" "$base/plan" && echo "  작업 문서 폴더: $base"
     excl="$(cd "$root" && cd "$(git rev-parse --git-common-dir)" && pwd -P)/info/exclude"
     add_lines "$excl" ".claude/worktrees/"
-    echo "  repo에 만든 파일이 없다. 작업 규칙은 사용자 지침(~/.claude/CLAUDE.md, ~/.codex/AGENTS.md)에 있고, commit-msg 훅은 쓰지 않는다."
+    echo "  repo에 만든 파일이 없다. 작업 규칙은 사용자 지침(~/.claude/CLAUDE.md, ~/.codex/AGENTS.md)에 있다."
     echo "완료."; exit 0
   fi
   echo "[repo 적용, 커밋 대상] $root"
@@ -138,21 +138,17 @@ if [ -n "$project" ]; then
     elif [ -n "$merged" ]; then echo "  있음: .claude/settings.json"; fi
   fi
   # on-stop.sh는 sstack이 관리하는 파일이라 템플릿과 다르면 새로 복사한다. scripts/check.sh는 repo가 채우는 파일이라 덮어쓰지 않는다.
-  if [ ! -e .claude/hooks/on-stop.sh ]; then mkdir -p .claude/hooks; cp "$T/claude/hooks/on-stop.sh" .claude/hooks/on-stop.sh; chmod +x .claude/hooks/on-stop.sh; echo "  만듦: .claude/hooks/on-stop.sh (멈추기 전에 scripts/check.sh 실행, 기본은 클라우드 세션에서만)"; fx="$fx .claude/hooks/on-stop.sh"
+  if [ ! -e .claude/hooks/on-stop.sh ]; then mkdir -p .claude/hooks; cp "$T/claude/hooks/on-stop.sh" .claude/hooks/on-stop.sh; chmod +x .claude/hooks/on-stop.sh; echo "  만듦: .claude/hooks/on-stop.sh (바뀐 것이 있으면 멈추기 전에 scripts/check.sh 실행)"; fx="$fx .claude/hooks/on-stop.sh"
   elif [ "$(tr -d '\r' < .claude/hooks/on-stop.sh)" != "$(tr -d '\r' < "$T/claude/hooks/on-stop.sh")" ]; then cp "$T/claude/hooks/on-stop.sh" .claude/hooks/on-stop.sh; chmod +x .claude/hooks/on-stop.sh; echo "  갱신: .claude/hooks/on-stop.sh (sstack 템플릿과 맞춤)"; fx="$fx .claude/hooks/on-stop.sh"
   else echo "  있음: .claude/hooks/on-stop.sh"; fi
   if [ -e scripts/check.sh ]; then echo "  있음: scripts/check.sh"; else mkdir -p scripts; cp "$T/scripts/check.sh" scripts/check.sh; chmod +x scripts/check.sh; echo "  만듦: scripts/check.sh (checks에 이 repo의 빠른 검사 명령을 적는다)"; fx="$fx scripts/check.sh"; fi
   while IFS= read -r l; do [ -n "$l" ] && add_lines .gitignore "$l"; done < "$T/gitignore"
   while IFS= read -r l; do [ -n "$l" ] && add_lines .gitattributes "$l"; done < "$T/gitattributes"
   while IFS= read -r l; do [ -n "$l" ] && add_lines .worktreeinclude "$l"; done < "$T/worktreeinclude"
-  # commit-msg 훅: 다른 훅 관리 도구(husky, pre-commit, lefthook)도 core.hooksPath를 쓰므로 있으면 건드리지 않는다.
-  hp=$(git config --get core.hooksPath)
-  if { [ -n "$hp" ] && [ "$hp" != .githooks ]; } || [ -d .husky ] || [ -e .pre-commit-config.yaml ] || ls lefthook.y*ml .lefthook.y*ml >/dev/null 2>&1; then
-    echo "  건너뜀: commit-msg 훅. 이 repo는 다른 훅 관리 도구나 core.hooksPath(${hp:-없음})를 쓴다. plan 대조는 check-spec이 한다."
-  else
-    mkdir -p .githooks; cp "$H/core/git-hooks/commit-msg" .githooks/commit-msg; chmod +x .githooks/commit-msg
-    git config core.hooksPath .githooks && echo "  commit-msg 훅: .githooks/commit-msg (core.hooksPath는 커밋되지 않아 clone마다 이 명령을 다시 실행한다)"
-    fx="$fx .githooks/commit-msg"
+  # 예전 버전이 넣은 commit-msg 훅(plan 파일 목록 대조)은 더 쓰지 않으므로 지운다. sstack이 만든 파일일 때만 지운다.
+  if [ -f .githooks/commit-msg ] && head -n 3 .githooks/commit-msg | grep -q 'core/git-hooks/commit-msg'; then
+    rm -f .githooks/commit-msg && echo "  지움: .githooks/commit-msg (더 쓰지 않는 sstack 훅)"
+    if rmdir .githooks 2>/dev/null && [ "$(git config --local --get core.hooksPath)" = .githooks ]; then git config --local --unset core.hooksPath; echo "  지움: git 설정 core.hooksPath"; fi
   fi
   if git remote | grep -q . && [ -z "$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)" ]; then echo "  origin/HEAD가 없다: git remote set-head origin -a"; fi
   [ -n "$fx" ] && chx="git update-index --chmod=+x$fx; "

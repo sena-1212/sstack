@@ -6,7 +6,7 @@
 - 실제 작업이 끝나면(PR merge 뒤) 남기고 싶은 작업을 케이스로 남긴다.
 - 폴더 하나가 케이스 하나다: `harness-evals/<작업 이름>/`
   - `case.json`: `_template/case.json` 형식. 대상 repo, 시작 커밋, 작업 이름.
-  - `intent.md`, `spec.md`, `plan.md`: 승인된 작업 문서 사본. plan은 체크박스를 모두 비운 상태로 둔다.
+  - `intent.md`, `spec.md`: 승인된 작업 문서 사본. plan을 따로 승인한 작업이면 `plan.md`도 두고 체크박스를 모두 비운다.
   - 여러 PR로 나눈 기능의 단위면 `units.md`도 남긴다. 작업 이름은 단위 이름이고, intent·units는 기능 이름으로 복사한다(spec 첫 줄의 상위 경로).
 
 ## 실행
@@ -15,7 +15,7 @@
 3. 헤드리스로 구현한다. 사람 입력 없이 끝나야 하므로 auto 모드를 붙인다.
    ```bash
    claude -p --permission-mode auto --output-format json \
-     "plan/<작업 이름>.md를 읽고 이어서 구현한다."
+     "spec/<작업 이름>.md를 읽고 구현한다."
    ```
 4. spec의 `## 검증 방법`을 직접 실행해 완료 기준 통과 수를 센다.
 5. 아래 표에 한 줄을 더한다. 시간과 토큰은 3단계 JSON 출력에서 읽는다.

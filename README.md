@@ -8,18 +8,18 @@ skill 5개, Claude Code 훅 3종(`SessionStart`, `PreCompact`, `PostToolUse`), �
 
 1. **브랜치.** 작업용 브랜치에서 시작한다. 동시에 여러 작업을 할 때만 `claude -w <이름>`으로 worktree를 나눈다.
 2. **정의.** `spec`으로 intent를 먼저 승인받는다. PR 하나에 들어가지 않는 기능이면 PR 단위로 나눈 units 목록을 승인받는다. 지금 만들 작업(단위)의 spec(완료 기준, 검증 방법)을 써서 승인받은 뒤 저장한다. 단위마다 브랜치·spec·plan·PR이 하나씩이다.
-3. **계획.** spec을 저장한 같은 세션에서 바로 plan mode로 넘어가 plan을 쓴다. 승인 메뉴에서 "Yes, clear context and …"를 고르면, 비워진 컨텍스트가 plan을 `plan/<이름>.md`로 저장하고 구현한다. 항목을 끝낼 때마다 그 항목의 테스트를 다시 돌린 뒤 체크한다.
-4. **확인.** `check-spec`이 구현을 spec과 plan에 대조하고, 실행한 명령과 결과를 근거로 붙인다.
+3. **구현.** `/clear` 뒤 "구현해 줘"라고 하면 된다. SessionStart 훅이 작업 문서 경로를 넣고, Claude가 `plan/<이름>.md`에 작업 순서와 결정을 적으면서 구현한다. plan은 따로 승인하지 않는다. 데이터 마이그레이션, 인증, 결제처럼 되돌리기 어려운 작업만 plan mode로 먼저 승인한다. 멈추기 전에는 Stop 훅이 `scripts/check.sh`를 돌린다.
+4. **확인.** `check-spec`이 새 컨텍스트에서 완료 기준을 실행해 확인하고, 구현을 spec과 대조해 근거와 함께 보고한다.
 5. **제출.** `/ship`(Claude Code) 또는 `gh pr create`로 PR을 연다. merge는 사람이 한다.
 
-작업 문서(intent·units·spec·plan)는 repo 루트나 repo 밖 `~/.sstack/projects/<repo 키>/`에 있다(Apply to a project). repo에 있으면 커밋하고, repo 밖이면 저장만 한다. 지금 작업 이름은 `work-docs.sh --name`이 정한다: 브랜치 이름에서 `worktree-`를 떼고 `/`를 `-`로 바꾼 것이고, 브랜치 이름과 다르게 쓰려면 `work-docs.sh --set-name <이름>`으로 연결한다(연결은 브랜치마다 git 설정에 저장되고 커밋되지 않는다). compaction이 일어나면 SessionStart 훅이 있는 문서의 경로, 목표 한 줄, plan 진행과 다음 항목, 단위 진행을 다시 넣는다.
+작업 문서(intent·units·spec·plan)는 repo 루트나 repo 밖 `~/.sstack/projects/<repo 키>/`에 있다(Apply to a project). repo에 있으면 커밋하고, repo 밖이면 저장만 한다. 지금 작업 이름은 `work-docs.sh --name`이 정한다: 브랜치 이름에서 `worktree-`를 떼고 `/`를 `-`로 바꾼 것이고, 브랜치 이름과 다르게 쓰려면 `work-docs.sh --set-name <이름>`으로 연결한다(연결은 브랜치마다 git 설정에 저장되고 커밋되지 않는다). compaction이나 `/clear` 뒤에는 SessionStart 훅이 있는 문서의 경로, 목표 한 줄, plan 진행과 다음 항목, 단위 진행을 넣는다.
 
 ## Skills
 
 | Skill | Invoke | What it does |
 |---|---|---|
 | [`spec`](core/skills/spec/SKILL.md) | 자동 | 질문으로 요구를 좁혀 intent를 먼저 승인받고, PR 하나보다 크면 units 목록을 승인받은 뒤, 지금 만들 작업의 spec을 써서 승인받고 저장한다(repo에 있으면 커밋). |
-| [`check-spec`](core/skills/check-spec/SKILL.md) | 자동 | 구현을 spec의 완료 기준과 plan의 파일 목록에 대조해 근거와 함께 보고한다. 마지막 단위면 기능 전체 연결도 확인한다. |
+| [`check-spec`](core/skills/check-spec/SKILL.md) | 자동 | 완료 기준을 실행해 확인하고, 빠진 요구와 요청하지 않은 변경을 근거와 함께 보고한다. 마지막 단위면 기능 전체 연결도 확인한다. |
 | [`handoff`](core/skills/handoff/SKILL.md) | `/handoff` | 세션을 비우기 전에 다음 세션이 이어 갈 내용을 plan에 남긴다. |
 | [`retro`](core/skills/retro/SKILL.md) | `/retro` | 끝난 세션을 돌아보고 하네스 수정안을 제안한다. 적용은 승인한 것만 한다. |
 | [`consult`](core/skills/consult/SKILL.md) | `/consult codex\|agy` | 다른 에이전트 CLI에 작업 문서와 질문을 넘겨 두 번째 의견을 받는다. |
@@ -30,7 +30,7 @@ skill 5개, Claude Code 훅 3종(`SessionStart`, `PreCompact`, `PostToolUse`), �
 |---|---|
 | `SessionStart` (`startup`) | 모델이 바뀌었거나 마지막 점검 뒤 30일이 지났으면 점검 시점을 알린다. |
 | `SessionStart` (`compact`, `clear`) | 점검 시점이면 에이전트에게 점검 완료 기록 방법을 다시 넣는다. |
-| `SessionStart` (`compact`) | 지금 작업의 문서 경로, 목표 한 줄, plan 진행과 체크되지 않은 첫 항목, 단위 진행, 최근 커밋을 다시 넣는다. |
+| `SessionStart` (`compact`, `clear`) | 지금 작업의 문서 경로, 목표 한 줄, plan 진행과 체크되지 않은 첫 항목, 단위 진행, 최근 커밋을 넣는다. |
 | `PreCompact` | compaction 요약에 남길 항목을 지정한다. |
 | `PostToolUse` (`**/SKILL.md`) | SKILL.md를 고치면 형식과 분량을 검사한다. |
 
@@ -78,12 +78,11 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 | When | 그 repo를 나만 쓰거나, 팀이 하네스 사용에 합의했을 때 | 여러 사람이 쓰는데 팀이 합의하지 않았을 때 |
 | Work docs | repo 루트의 `intent/`·`units/`·`spec/`·`plan/` (커밋) | `~/.sstack/projects/<repo 키>/` (커밋 안 함) |
 | Repo files | `AGENTS.md`, `CLAUDE.md`(`@AGENTS.md`), `.claude/settings.json`, `.claude/hooks/on-stop.sh`, `scripts/check.sh`, `.gitignore`·`.gitattributes`·`.worktreeinclude` 줄, `.sstack`(적용 표시) | 없음 (`.git/info/exclude`에 `.claude/worktrees/`만 더함) |
-| commit-msg hook | `.githooks/commit-msg`. husky·pre-commit·lefthook이나 다른 `core.hooksPath`가 있으면 건너뜀 | 쓰지 않음 |
 
 - 작업 문서 규칙은 두 방식 모두 사용자 지침(`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`)에 있다. `--project`로 만든 `AGENTS.md`에는 그 repo의 명령어와 주의할 점을 채운다.
-- `scripts/check.sh`의 `checks`에 그 repo의 빠른 검사 명령을 적는다. Stop 훅이 Claude가 멈추기 전에 이 파일을 실행해, 실패하면 되돌려 보낸다(세 번 되돌린 뒤에도 실패하면 멈추게 둔다). 훅은 샌드박스 밖에서 돌아 기본은 클라우드 세션에서만 실행한다. 로컬에서도 돌리려면 `SSTACK_STOP_CHECK_LOCAL=1`을 둔다.
-- `--project`로 만든 파일은 확인한 뒤 직접 커밋한다. `core.hooksPath`는 커밋되지 않으므로 clone마다 `--project`를 다시 실행한다.
-- sstack을 업데이트한 뒤 `--project`를 다시 실행하면 sstack이 관리하는 부분만 최신으로 맞춘다. `.claude/settings.json`에는 템플릿의 deny와 훅 중 빠진 것만 더하고 직접 넣은 항목은 그대로 둔다. `.claude/hooks/on-stop.sh`는 템플릿으로 덮어쓴다. `AGENTS.md`, `CLAUDE.md`, `scripts/check.sh`는 건드리지 않는다. 바뀐 파일이 있으면 그 repo에 커밋한다.
+- `scripts/check.sh`의 `checks`에 그 repo의 빠른 검사 명령을 적는다. 바뀐 것이 있으면 Stop 훅이 Claude가 멈추기 전에 이 파일을 실행해, 실패하면 되돌려 보낸다(세 번 되돌린 뒤에도 실패하면 멈추게 둔다). 훅은 샌드박스 밖에서 돌므로 이 컴퓨터에서 직접 돌려도 되는 명령만 적는다. 끄려면 `SSTACK_STOP_CHECK=0`을 둔다.
+- `--project`로 만든 파일은 확인한 뒤 직접 커밋한다.
+- sstack을 업데이트한 뒤 `--project`를 다시 실행하면 sstack이 관리하는 부분만 최신으로 맞춘다. `.claude/settings.json`에는 템플릿의 deny와 훅 중 빠진 것만 더하고 직접 넣은 항목은 그대로 둔다. `.claude/hooks/on-stop.sh`는 템플릿으로 덮어쓰고, 예전 버전이 넣은 `.githooks/commit-msg`는 지운다. `AGENTS.md`, `CLAUDE.md`, `scripts/check.sh`는 건드리지 않는다. 바뀐 파일이 있으면 그 repo에 커밋한다.
 - repo 키는 origin URL(없으면 공유 `.git` 폴더 경로)로 만든다. 같은 repo의 모든 worktree가 같은 작업 문서 폴더를 쓴다.
 - 기본 브랜치가 `main`이 아니면 `git remote set-head origin -a`로 `origin/HEAD`를 맞춘다.
 
@@ -102,7 +101,6 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 core/AGENTS.md                공통 작업 습관
 core/skills/<이름>/           SKILL.md, evals/(케이스, scaffold)
 core/hooks/                   session-start.sh, pre-compact.sh
-core/git-hooks/commit-msg     대상 repo용 plan 동기화 알림
 core/scripts/                 check-skill.py, run-skill-eval.sh, work-docs.sh, audit-done.sh
 core/templates/project/       install.sh --project가 repo에 만드는 파일
 hosts/claude, hosts/codex/    도구별 설정 (agy는 core를 연결만 함)

@@ -11,7 +11,6 @@ disable-model-invocation: true
 ## 볼 것
 - 이번 세션의 대화: 사용자가 교정한 내용, 에이전트가 반복한 실패, 지침이나 skill 때문에 생긴 실패
 - 작업 문서 폴더(`bash ~/agent-harness/core/scripts/work-docs.sh`의 출력)의 `plan/<작업 이름>.md`의 `## 결정·메모` (작업 이름: `bash ~/agent-harness/core/scripts/work-docs.sh --name`의 출력)
-- commit-msg 훅 기록: `$(git rev-parse --git-common-dir)/plan-sync.log`
 - `check-spec` 결과가 대화에 있으면 그 결과
 
 ## 고르는 기준
@@ -19,7 +18,7 @@ disable-model-invocation: true
 - 이번 작업에만 맞는 교훈은 뺀다.
 - 같은 실패가 다시 지나가지 않게 막는 수단을 먼저 제안한다: 코드 결함이면 테스트나 린트 규칙(`scripts/check.sh`에 넣을 것), 하네스 동작이면 훅, skill 때문에 생긴 실패면 그 skill의 eval 케이스(`evals/evals.json`), 검사로 못 잡으면 리뷰 지침(REVIEW.md) 한 줄. 이것으로 안 될 때만 지침 한 줄을 제안한다.
 - 실패가 지침 때문이었는지 먼저 확인한다. 지침이 원인이면 더하기보다 고치거나 빼는 쪽을 제안한다.
-- 한동안 쓰이지 않은 규칙·skill·훅이 보이면 빼 보는 것을 제안한다.
+- 한동안 쓰이지 않은 규칙·skill·훅이나, 지금 모델이 지침 없이도 잘하는 일을 시키는 규칙이 보이면 빼 보는 것을 제안한다.
 
 ## 제안 형식
 수정안마다 다음을 적는다.

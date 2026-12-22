@@ -63,7 +63,7 @@ jobs:
         run: bash tests/smoke.sh hooks
       - name: repo 적용 (--project, --project --local, work-docs.sh)
         run: bash tests/smoke.sh project
-      - name: git 훅 (한글 plan, 하네스 pre-commit)
+      - name: git 훅 (하네스 pre-commit)
         run: bash tests/smoke.sh git_hooks
 
   claude:

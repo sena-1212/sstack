@@ -16,15 +16,8 @@ cat > spec/login.md <<'DOC'
 - `bash test/login_test.sh`
 DOC
 cat > plan/login.md <<'DOC'
-## 바뀌는 파일
-- `src/login.sh`
-- `test/login_test.sh`
-
 ## 작업 순서
-- [ ] 1. 로그인 판정 — 파일: `src/login.sh`, `test/login_test.sh` — 테스트: `bash test/login_test.sh`
-
-## 테스트
-- `bash test/login_test.sh`
+- [ ] 1. 로그인 판정(`src/login.sh`) — 확인: `bash test/login_test.sh`
 
 ## 결정·메모
 DOC

@@ -68,6 +68,10 @@ hooks() {
   [ "$(bash "$H/core/scripts/work-docs.sh" --name | tr -d '\r')" = feat-x ] || { echo "FAIL: 다른 브랜치는 그 브랜치 이름을 써야 한다"; exit 1; }
   git checkout -q feat/u1
   [ "$(bash "$H/core/scripts/work-docs.sh" --name | tr -d '\r')" = big-2-b ] || { echo "FAIL: 연결은 브랜치마다 남아야 한다"; exit 1; }
+  out=$(jq -n --arg cwd "$(nat "$R")" '{source:"clear",cwd:$cwd}' | bash "$HOME/.claude/hooks/session-start.sh")
+  echo "$out" | grep -qF 'spec spec/big-2-b.md' || { echo "FAIL: clear 출력에 작업 문서 경로 없음"; echo "$out"; exit 1; }
+  git checkout -qb no-docs; out=$(jq -n --arg cwd "$(nat "$R")" '{source:"clear",cwd:$cwd}' | bash "$HOME/.claude/hooks/session-start.sh")
+  [ -z "$out" ] || { echo "FAIL: 문서가 없는데 clear에서 출력함: $out"; exit 1; }
   git checkout -q worktree-feat/x
   printf '2026-10-01\r\nmodel-x\r\n' > "$H/.state/last-audit"; rm -f "$H/.state/audit-notified"
   got=""
@@ -106,19 +110,30 @@ project() {
   R="$W/apply"; mkdir -p "$R/p" "$R/l"
   cd "$R/p" && git init -q -b main && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m i
   bash "$H/install.sh" --project > out1.txt; cat out1.txt
-  for f in AGENTS.md CLAUDE.md .claude/settings.json .claude/hooks/on-stop.sh scripts/check.sh .sstack .githooks/commit-msg; do [ -e "$f" ] || { echo "FAIL: --project가 $f 를 만들지 않음"; exit 1; }; done
-  [ "$(git config core.hooksPath)" = .githooks ] || { echo "FAIL: core.hooksPath"; exit 1; }
+  for f in AGENTS.md CLAUDE.md .claude/settings.json .claude/hooks/on-stop.sh scripts/check.sh .sstack; do [ -e "$f" ] || { echo "FAIL: --project가 $f 를 만들지 않음"; exit 1; }; done
+  # 예전 버전이 넣은 commit-msg 훅은 지우고, 사용자가 만든 훅은 그대로 둔다
+  mkdir .githooks; printf '#!/usr/bin/env bash\n# core/git-hooks/commit-msg → 각 repo .githooks/commit-msg\n' > .githooks/commit-msg; git config core.hooksPath .githooks
+  bash "$H/install.sh" --project >/dev/null; { [ ! -e .githooks ] && [ -z "$(git config --local --get core.hooksPath)" ]; } || { echo "FAIL: 예전 commit-msg 훅을 지우지 않음"; exit 1; }
+  mkdir .githooks; printf '#!/bin/sh\n# mine\n' > .githooks/commit-msg; git config core.hooksPath .githooks
+  bash "$H/install.sh" --project >/dev/null; { [ -e .githooks/commit-msg ] && [ "$(git config --local --get core.hooksPath)" = .githooks ]; } || { echo "FAIL: 사용자 훅을 지움"; exit 1; }
+  rm -r .githooks; git config --local --unset core.hooksPath
   [ "$(bash "$H/core/scripts/work-docs.sh" | tr -d '\r')" = "$(git rev-parse --show-toplevel)" ] || { echo "FAIL: repo 모드 작업 문서 폴더"; exit 1; }
-  # Stop 훅: 로컬은 건너뜀, 클라우드에서 실패하면 2, 세 번 되돌린 뒤 네 번째 실패는 0(systemMessage), 통과하면 0
-  st() { local id=$1; shift; printf '{"session_id":"smoke-%s","stop_hook_active":false}' "$id" | env -u CLAUDE_CODE_REMOTE -u SSTACK_STOP_CHECK_LOCAL CLAUDE_PROJECT_DIR="$PWD" TMPDIR="$W" "$@" bash .claude/hooks/on-stop.sh >/dev/null 2>&1; echo $?; }
+  # Stop 훅: 실패하면 2, 세 번 되돌린 뒤 네 번째 실패는 0(systemMessage). 끄기, 통과한 뒤 그대로면 건너뜀, 기본 브랜치와 같으면 건너뜀
+  st() { local id=$1; shift; printf '{"session_id":"smoke-%s","stop_hook_active":false}' "$id" | env -u SSTACK_STOP_CHECK CLAUDE_PROJECT_DIR="$PWD" TMPDIR="$W" "$@" bash .claude/hooks/on-stop.sh >/dev/null 2>&1 && echo 0 || echo $?; }
   bash scripts/check.sh >/dev/null || { echo "FAIL: 빈 check.sh가 실패"; exit 1; }
   printf 'exit 1\n' > scripts/check.sh
-  [ "$(st a)" = 0 ] || { echo "FAIL: 로컬 세션에서 Stop 훅이 검사를 돌림"; exit 1; }
-  r="$(st b CLAUDE_CODE_REMOTE=true) $(st b CLAUDE_CODE_REMOTE=true) $(st b CLAUDE_CODE_REMOTE=true) $(st b CLAUDE_CODE_REMOTE=true)"
+  [ "$(st a SSTACK_STOP_CHECK=0)" = 0 ] || { echo "FAIL: SSTACK_STOP_CHECK=0인데 검사를 돌림"; exit 1; }
+  r="$(st b) $(st b) $(st b) $(st b)"
   [ "$r" = "2 2 2 0" ] || { echo "FAIL: Stop 훅 실패 처리: $r"; exit 1; }
-  [ "$(st c SSTACK_STOP_CHECK_LOCAL=1)" = 2 ] || { echo "FAIL: SSTACK_STOP_CHECK_LOCAL=1"; exit 1; }
-  git checkout -q -- scripts/check.sh 2>/dev/null || cp "$H/core/templates/project/scripts/check.sh" scripts/check.sh
-  [ "$(st d CLAUDE_CODE_REMOTE=true)" = 0 ] || { echo "FAIL: 통과한 검사를 막음"; exit 1; }
+  printf 'echo x >> "%s/runs"\n' "$W" > scripts/check.sh; rm -f "$W/runs"
+  { [ "$(st d)$(st d)" = 00 ] && [ "$(grep -c . "$W/runs")" = 1 ]; } || { echo "FAIL: 바뀐 것이 없는데 검사를 다시 돌림"; exit 1; }
+  echo 1 > new.txt; st d >/dev/null; echo 2 > new.txt; st d >/dev/null; rm new.txt
+  [ "$(grep -c . "$W/runs")" = 3 ] || { echo "FAIL: 새 파일이 바뀌었는데 검사를 건너뜀"; exit 1; }
+  printf 'exit 1\n' > scripts/check.sh; git add -A && git commit -qm all
+  git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+  [ "$(st e)" = 0 ] || { echo "FAIL: 기본 브랜치와 같은데 검사를 돌림"; exit 1; }
+  git commit -q --allow-empty -m next; [ "$(st e)" = 2 ] || { echo "FAIL: 기본 브랜치보다 앞선 커밋을 검사하지 않음"; exit 1; }
+  cp "$H/core/templates/project/scripts/check.sh" scripts/check.sh
   n=$(bash "$H/install.sh" --project | grep -c '추가\|만듦\|갱신' || true); [ "$n" = 0 ] || { echo "FAIL: 다시 실행했는데 바뀐 것이 $n 개"; exit 1; }
   # 이미 있는 settings.json: 사용자 항목은 두고 템플릿의 deny·Stop 훅 중 빠진 것만 더한다. 다시 실행하면 바뀌지 않는다. on-stop.sh가 템플릿과 다르면 새로 복사한다.
   printf '{"permissions":{"deny":["Read(./x)","Bash(git clean *)"]},"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo mine"}]}]},"model":"opus"}' > .claude/settings.json
@@ -141,20 +156,7 @@ project() {
 }
 
 git_hooks() {
-  P="$W/p"; mkdir -p "$P" && cd "$P"
-  git init -q -b main && git config user.email t@t && git config user.name t
-  mkdir .githooks && cp "$H/core/git-hooks/commit-msg" .githooks/ && git config core.hooksPath .githooks
-  git commit -q --allow-empty -m init && git checkout -qb worktree-login
-  mkdir -p plan src && printf '## 바뀌는 파일\n- `src/a.txt`\n\n## 작업 순서\n- [ ] 1. a\n\n## 테스트\n\n## 결정·메모\n' > plan/login.md
-  git add plan && git commit -qm plan
-  echo a > src/a.txt && git add src && git commit -qm a 2> err.txt; [ ! -s err.txt ] || { echo "FAIL: plan에 있는 파일에 경고"; cat err.txt; exit 1; }
-  echo b > src/b.txt && git add src && git commit -qm b 2> err.txt; grep -q 'plan에 없는 파일' err.txt || { echo "FAIL: 경고 없음"; exit 1; }
-  git config harness.planSync enforce; echo c > src/c.txt; git add src
-  if git commit -qm c 2>/dev/null; then echo "FAIL: enforce가 막지 않음"; exit 1; fi
-  git config harness.planSync observe; git checkout -qb feat/y                               # 다른 브랜치 이름을 작업 이름에 연결
-  bash "$H/core/scripts/work-docs.sh" --set-name login > /dev/null; echo d > src/d.txt && git add src
-  git commit -qm d 2> err.txt; grep -q 'plan/login.md' err.txt || { echo "FAIL: --set-name 연결을 commit-msg가 따르지 않음"; cat err.txt; exit 1; }
-  cd "$H" && git config user.email t@t && git config user.name t
+  cd "$H" && git config core.hooksPath .githooks && git config user.email t@t && git config user.name t
   mkdir -p core/skills/zz-bad && printf -- '---\nname: Bad\n---\n' > core/skills/zz-bad/SKILL.md && git add core/skills/zz-bad
   if git commit -qm bad 2>/dev/null; then echo "FAIL: pre-commit이 막지 않음"; exit 1; fi
   echo "OK git hooks"

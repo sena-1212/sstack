@@ -6,13 +6,13 @@ disable-model-invocation: true
 
 # handoff
 
-다음 세션은 이 대화를 보지 못한다. 이어 가는 데 필요한 것을 승인된 작업 문서인 plan에 남긴다.
+다음 세션은 이 대화를 보지 못한다. 이어 가는 데 필요한 것을 plan에 남긴다.
 
 ## 절차
-1. 작업 이름을 구한다: `bash ~/agent-harness/core/scripts/work-docs.sh --name`의 출력이다. 작업 문서 폴더(`bash ~/agent-harness/core/scripts/work-docs.sh`의 출력)의 `plan/<작업 이름>.md`가 없으면 그 사실을 사용자에게 알리고 끝낸다.
+1. 작업 이름을 구한다: `bash ~/agent-harness/core/scripts/work-docs.sh --name`의 출력이다. 작업 문서 폴더(`bash ~/agent-harness/core/scripts/work-docs.sh`의 출력)의 `plan/<작업 이름>.md`에 남긴다. 파일이 없으면 `## 작업 순서`와 `## 결정·메모`로 새로 만든다. 작업 문서 폴더가 없는 repo면(출력이 없음) 그 사실을 알리고, 남길 내용을 대화로 보여 준다.
 2. plan의 `## 결정·메모` 끝에 오늘 날짜로 항목을 더한다. 내용:
    - 이번 세션에서 결정한 것과 이유
-   - 계획과 달라진 점(바뀐 파일이 있으면 `## 바뀌는 파일`도 함께 고친다)
+   - spec이나 처음 계획과 달라진 점
    - 진행 중이던 항목의 정확한 상태: 체크되지 않은 첫 항목, 막힌 곳, 에러 원문, 실패한 접근
    - 다음 세션이 먼저 확인할 것
 3. 다 끝내지 않은 항목은 체크하지 않는다.

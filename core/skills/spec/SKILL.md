@@ -34,7 +34,7 @@ description: 질문으로 작업 요구를 좁혀 intent 초안을 승인받고,
    - `## 검증 방법`: 완료 기준마다 실행할 테스트·명령, 또는 앱을 실행해 확인할 방법.
 5. spec 초안을 사용자에게 보여 주고 고친 뒤 승인을 받는다. 승인되기 전에는 저장·커밋하지 않는다.
 6. 승인되면 먼저 `work-docs.sh --name`이 spec 이름과 같은지 확인한다(파일 위치 참고). 그다음 아직 저장하지 않은 문서(intent, units, spec)와 바뀐 units 상태를 저장한다. 작업 문서 폴더가 repo 루트면 그 파일들만 커밋한다. 메시지 예: `docs: <작업 이름> intent·spec`. repo 밖 폴더면 커밋하지 않는다.
-7. 저장한 뒤 같은 세션에서 바로 plan을 만든다. Claude Code는 `EnterPlanMode`로 plan mode에 들어가고, 다른 도구는 plan 초안을 보여 주고 승인을 받는다. plan 형식은 공통 지침의 작업 문서 규칙을 따른다. 구현은 plan을 승인할 때 컨텍스트를 비운 뒤 시작한다(Claude Code: "Yes, clear context and …").
+7. 저장한 뒤 구현은 새 컨텍스트에서 시작한다. 사용자에게 이렇게 알린다: Claude Code는 `/clear` 뒤 "구현해 줘"(SessionStart 훅이 작업 문서 경로를 넣는다), 다른 도구는 새 세션에서 "`<spec 경로>`를 읽고 구현해 줘". 데이터 마이그레이션, 인증, 결제처럼 되돌리기 어려운 작업이면 plan mode로 plan을 먼저 승인받자고 함께 제안한다.
 
 ## 지킬 것
 - spec과 intent가 다르면 승인된 spec이 기준이다.

@@ -7,7 +7,7 @@
 ## 공식 문서 (Claude Code · Claude API, 2026-11~12 기준, `official-docs/`는 2026-12-01 내려받은 사본)
 | 코드 | 문서 |
 |---|---|
-| D1 | Best practices — `blogs/2026-11-29_claude-code-docs_best-practices.md` |
+| D1 | Best practices — `blogs/2026-11-29_claude-code-docs_best-practices.md`. 2026-12-22 다시 확인: 불분명하면 인터뷰로 SPEC.md를 쓰고 새 세션에서 구현, 새 컨텍스트에서 diff를 SPEC.md와 대조, Stop 훅 예시, 그만해도 되는 것 표. plan mode 언급 없음 — https://code.claude.com/docs/en/best-practices |
 | D2 | Memory (CLAUDE.md, rules, `@` import, AGENTS.md 로드 조건, symlink 편집) — `blogs/2026-11-30_claude-code-docs_memory.md` |
 | D3 | Skills (`/skill-doctor`, `disable-model-invocation`, `context: fork`, 설명 1,536자, 500줄, compaction 뒤 5,000토큰, skill-creator, `/run-skill-generator`, `/verify` 기록) — `official-docs/skills.md` |
 | D4 | Settings (범위, `/config`가 쓰는 파일) — `official-docs/settings.md`, `official-docs/settings-reference.md` |
@@ -33,6 +33,9 @@
 | D25 | Plugin manifest reference (`plugin.json` 필드) — https://code.claude.com/docs/en/plugins-reference |
 | D26 | Commands (`/insights`, `/batch`) — `official-docs/commands.md` |
 | D27 | Tools reference (`EnterPlanMode`, `ExitPlanMode`) — https://code.claude.com/docs/en/tools-reference |
+| D28 | Prompting Claude Opus 5.6 (2026-12-21 출시 모델: 작은 부작용에도 멈춤, 느린 테스트에 오래 머묾, 노력 수준은 medium부터, 꼭 필요한 승인은 프롬프트가 아니라 앱에서 강제) — https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6 |
+| D29 | Claude Opus 5.6 migration guide — https://platform.claude.com/docs/en/models/opus-5-6/migration-guide |
+| D30 | Prompting best practices (단계 나열보다 목표, 순서나 완전성이 중요할 때만 번호 단계, Opus 5에서는 자기 검증 지시를 뺌) — https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices |
 
 ## Anthropic · OpenAI · Google 자료
 | 코드 | 자료 |
@@ -123,6 +126,7 @@
 | T6 | Matt Pocock · Mario Zechner · Armin Ronacher (2026-11-16) — `ZBTegd8DUZM.md` |
 | T7 | Legare Kerrison (IBM), Context-Aware Coding (2026-11-02) — `EkdIZXDnRK8.md` |
 | T9 | Lydia Hallie (Anthropic), Rethinking Claude Code Best Practices (2026-11-11) — `../transcripts/vlfCjWuv4es.md` |
+| T10 | Boris Cherny · Lex Fridman Podcast 507화 (2026-12-20) 발췌: plan mode를 쓰지 않음, 역할별 서브에이전트 파일은 낡은 방식, 단순한 방식이 대체로 이김, 다른 Claude가 리뷰·보안 검사 — https://www.youtube.com/watch?v=5jTPfN9LUtU (원장코딩의 10분 발췌본을 읽음, 원본 전체는 읽지 않음) |
 | E2 | Warp 발표의 skill 점검 루프 — `../transcripts/pz74r-4dGfQ.md` |
 | E3 | Cursor 발표의 guardrail 제거 — `../transcripts/7Y4sbZgBdnc.md` |
 
