@@ -16,7 +16,7 @@ description: 질문으로 작업 요구를 좁혀 spec 초안(문제, 요구, �
 - 작업 문서 폴더는 `bash ~/agent-harness/core/scripts/work-docs.sh`의 출력이다. 아무것도 출력하지 않으면 이 repo에 sstack을 적용하지 않은 것이다. repo에 커밋할지(`~/agent-harness/install.sh --project`), 팀이 채택하지 않아 내 컴퓨터에만 둘지(`--project --local`) 사용자에게 묻고 그 명령을 repo 루트에서 실행한다.
 - PR 하나에 들어가는 작업: `spec/<작업 이름>.md` 하나.
 - repo의 AGENTS.md가 작업 문서 구성을 따로 정했으면 그것을 따른다.
-- 여러 PR로 나눈 기능: `intent/<기능>.md` 하나와 단위마다 `spec/<단위>.md`. 예전 방식으로 `units/<기능>.md`가 이미 있는 기능은 그 파일의 표를 계속 쓴다. 단위 이름은 `<기능>-<번호>-<짧은 이름>`이다.
+- 여러 PR로 나눈 기능: `intent/<기능>.md` 하나와 단위마다 `spec/<단위>.md`. 예전 방식으로 `units/<기능>.md`가 이미 있는 기능은 그 파일의 표를 쓴다(`~/agent-harness/install.sh --project`를 다시 실행하면 intent로 옮겨진다). 단위 이름은 `<기능>-<번호>-<짧은 이름>`이다.
 - 작업 이름은 `work-docs.sh --name`의 출력이다. 저장할 spec의 이름(단위면 단위 이름)과 다르면 저장 전에 그 이름으로 브랜치를 만들자고 제안한다(`git switch -c <이름>`). 사용자가 다른 브랜치 이름을 쓰면 `work-docs.sh --set-name <이름>`으로 연결한다. 연결은 브랜치마다 따로 저장되고 커밋되지 않는다.
 - 같은 이름의 파일이 이미 있으면 덮어쓰지 않고 사용자에게 알린다.
 

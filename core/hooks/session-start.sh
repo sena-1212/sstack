@@ -68,9 +68,9 @@ if [ "$src" = compact ] || [ "$src" = clear ]; then
   if [ -n "$un" ] && [ -f "$base/$un" ]; then tbl=$(tr -d '\r' < "$base/$un")
   elif [ -f "$base/$it" ]; then tbl=$(awk '{sub(/\r$/,"")} /^## 단위/{p=1;next} /^## /{p=0} p' "$base/$it"); fi
   if printf '%s\n' "$tbl" | grep -qE '^[[:space:]]*\|'; then
-    # 표의 상태 칸(4번째)을 앞뒤 공백을 떼고 센다. 처음 두 줄은 머리글과 구분선이다.
+    # 표의 상태 칸(4번째)을 앞뒤 공백을 떼고 센다. 처음 두 줄은 머리글과 구분선이다. 칸 안의 \|는 구분자가 아니므로 먼저 지운다.
     # LC_ALL=C: macOS awk는 문자열 비교에 로캘 정렬을 써서 UTF-8 로캘에서 '완료'와 '진행'을 같다고 본다(CI macOS에서 확인)
-    cnt=$(printf '%s\n' "$tbl" | grep -E '^[[:space:]]*\|' | LC_ALL=C awk -F'|' 'NR>2{gsub(/^[ \t]+|[ \t]+$/,"",$5); t++; if($5=="완료")d++} END{print d+0"/"t+0}')
+    cnt=$(printf '%s\n' "$tbl" | grep -E '^[[:space:]]*\|' | LC_ALL=C awk -F'|' 'NR>2{gsub(/\\[|]/,""); gsub(/^[ \t]+|[ \t]+$/,"",$5); t++; if($5=="완료")d++} END{print d+0"/"t+0}')
     echo "단위 진행: $cnt 완료."
   fi
   echo "--- 최근 커밋 ---"; git -C "$root" log --oneline -5
