@@ -2,9 +2,9 @@
 
 sstack의 규칙마다 무엇을 하는지와 근거를 적는다. 괄호 안 코드는 `docs/SOURCES.md`의 출처이고, "사용자 결정"은 근거 자료가 아니라 사용자가 정한 것이다. 설치와 사용법은 README, 동작의 세부는 각 스크립트에 있다.
 
-- **적용 범위:** 로컬 컴퓨터의 CLI. 메인은 Claude Code(구독, 1M 컨텍스트 모델), 보조는 Codex CLI와 Antigravity CLI(`agy`). 클라우드 세션은 범위 밖이다.
+- **적용 범위:** 로컬 컴퓨터의 CLI와, 로컬 Claude Code를 띄우는 앱(herdr, Paseo, T3 Code; 사용자 결정 2026-12-22). 메인은 Claude Code(구독, 1M 컨텍스트 모델), 보조는 Codex CLI와 Antigravity CLI(`agy`). 클라우드 세션은 범위 밖이다.
 - **도구 중립:** 핵심층(지침, skill, 작업 문서, git 훅, 훅 로직)은 도구에 묶지 않고, 도구마다 다른 부분(설정, 훅 등록, 권한)만 연결층에 둔다.
-- **역할:** 사람은 intent·spec을 승인하고 PR을 merge한다. plan은 되돌리기 어려운 작업에서만 승인한다. 구현과 검증은 에이전트가 한다.
+- **역할:** 사람은 spec(여러 PR로 나눈 기능이면 intent·units도)을 승인하고 PR을 merge한다. plan은 되돌리기 어려운 작업에서만 승인한다. 구현과 검증은 에이전트가 한다.
 - **규칙의 세기:** 규칙을 출처보다 강하게 두지 않는다. 근거가 없으면 "근거 없음"이라고 적는다. 모델이 이미 잘하는 일은 근거가 있을 때 하네스에서 뺀다.
 
 ## 1. 공통 방향
@@ -51,12 +51,14 @@ repo 적용 --project --local: repo에는 .git/info/exclude만, 작업 문서는
 
 - **작업 이름:** `work-docs.sh --name`이 정한다. 브랜치에 연결한 이름(`git config branch.<브랜치>.sstackName`)이 있으면 그 이름, 없으면 브랜치 이름에서 `worktree-`를 떼고 `/`를 `-`로 바꾼 것. 다르게 쓰려면 `--set-name`으로 연결한다. 공개 저장소는 현재 작업을 한 줄 파일로 가리키거나(R5, R19, R21, R23) 단위 이름으로 브랜치를 만든다(R19, R20, R22). 그래서 `spec`은 작업 이름으로 브랜치를 만들자고 제안한다(사용자 결정 2026-12-08). 연결을 브랜치마다 저장해 여러 세션이 포인터 하나를 함께 쓰는 문제(R5)를 피한다. git 2.22 이상.
 - **끝난 작업 문서:** 옮기지 않는다. 같은 이름을 다시 쓰면 `spec`이 알린다(사용자 결정 2026-12-02. `archive/` 이동은 출처가 R6 하나).
-- **설치:** 고정 위치 clone + `install.sh --host`(gstack과 같은 방식, R10; R1, R2, R4, R13). 핵심층은 symlink, 설정은 복사한다. symlink라 사용 중 고친 내용이 바로 sstack의 변경이 된다(D3, O5, D2). 설정은 Claude Code가 `/config`·`/model` 값을 직접 쓰므로 복사하고, 다시 복사하기 전 `diff`로 확인한다(D4). 기존 파일은 `~/.agent-harness-backup/`으로 옮긴다(D3). skill·훅이 `~/agent-harness/core/scripts`를 부르므로 이 링크가 없으면 설치 스크립트가 만든다(사용자 결정 2026-12-02, R10).
+- **설치:** 고정 위치 clone + `install.sh --host`(gstack과 같은 방식, R10; R1, R2, R4, R13). 핵심층은 symlink, 설정은 복사한다. symlink라 사용 중 고친 내용이 바로 sstack의 변경이 된다(D3, O5, D2). 설정은 Claude Code가 `/config`·`/model` 값을 직접 쓰므로 링크하지 않는다(D4). `~/.claude/settings.json`이 이미 있으면 sstack이 맡은 항목만 합친다: 목록은 빠진 것만 더하고, 값은 없을 때만 넣고, 훅은 sstack 것만 바꾼다. herdr가 같은 파일에 훅을 넣기 때문이다(R25). 쓰기 전에 `diff`를 보여 주고 `--yes`일 때만 쓴다. 기존 파일은 `~/.agent-harness-backup/`으로 옮긴다(D3). skill·훅이 `~/agent-harness/core/scripts`를 부르므로 이 링크가 없으면 설치 스크립트가 만든다(사용자 결정 2026-12-02, R10).
 - **repo 적용:** 같은 스크립트가 컴퓨터 설치와 repo 적용을 나눈다(R9, R10). repo가 채우는 파일(AGENTS.md, CLAUDE.md, `scripts/check.sh`)은 덮어쓰지 않는다. sstack이 관리하는 부분은 다시 실행할 때마다 템플릿에 맞춘다: `.claude/settings.json`에는 템플릿의 deny와 훅 중 빠진 것만 더하고(사용자 항목은 그대로), `.claude/hooks/on-stop.sh`는 템플릿과 다르면 새로 복사한다. 예전 버전이 넣은 commit-msg 훅은 지운다(sstack이 만든 파일일 때만). sstack을 업데이트하면 repo마다 다시 실행하는 방식은 OpenSpec `openspec update`, Spec Kit의 프로젝트 파일 갱신과 같다(R6, R19; 사용자 결정 2026-12-20).
   - `--project`: 나만 쓰거나 팀이 합의한 repo. 작업 문서와 설정을 커밋한다(S1, S2, D2, D4).
   - `--project --local`: 팀이 합의하지 않은 repo. repo에 아무것도 커밋하지 않는다(사용자 결정 2026-12-02; D2, D4, G9). 작업 문서는 repo 밖 `~/.sstack/projects/<repo 키>/`에 둔다. repo 안에 두면 worktree 정리 때 지워진다(D15). repo별 사용자 폴더 구조는 auto memory와 gstack이 쓴다(D2, R10). Claude Code에는 이 폴더를 `permissions.additionalDirectories`로 허용한다(D4, D12). Codex 샌드박스의 `~/.sstack` 쓰기 설정은 확인하지 못해 넣지 않았다. 작업 문서를 커밋하지 않으므로 플레이북의 "커밋 기록이 승인 기록" 구조는 없다(근거 없음, 사용자 결정). `CLAUDE.local.md`·`.claude/settings.local.json`은 만들지 않는다. 있으면 팀 AGENTS.md를 직접 읽지 않고, gitignore된 파일은 새 worktree에 없다(D2).
 - **plugin으로 만들지 않는다.** 개인 범위 설정으로 모든 repo에 적용되고(D6), plugin은 권한·샌드박스 같은 사용자 설정을 담지 못한다(D5, D25).
 - **지원 OS:** macOS, Linux, Windows(native는 Git Bash 기준, 사용자 결정 2026-12-01). 훅은 bash + `jq`, shell form으로 등록한다(D7). Git for Windows에는 `jq`가 없어 따로 설치하고, `jq.exe`의 CRLF 출력은 훅이 지운다(G6). Git Bash는 프로세스 생성이 느려 훅은 프로세스를 적게 띄운다(R5, D7). skill 검사는 PyYAML이 있는 Python을 `python3`, `python` 순으로 찾는다(G4). 샌드박스는 macOS·Linux·WSL2만(D12), native Windows에는 `/ship` watch가 없다(D16). Windows의 Claude Code는 claude.ai 계정이면 Git Bash가 있어도 PowerShell 도구가 기본으로 켜져 있고(D4), Codex 네이티브 에이전트는 명령을 PowerShell에서 실행한다(O9). PowerShell의 `bash`는 WSL bash일 수 있어, 공통 지침에 sstack 스크립트를 Git Bash로 부르라는 줄을 둔다(R24, 사용자 결정 2026-12-20). PowerShell 도구를 끄는 설정(`CLAUDE_CODE_USE_POWERSHELL_TOOL=0`)은 Windows 전용 작업을 막아 쓰지 않는다. 스크립트는 LF와 실행 권한으로 고정한다(D7). Windows symlink는 `mklink`(G2, G5, G7).
+- **Claude Code를 띄우는 앱:** herdr는 Claude Code를 그대로 실행하는 터미널이라 다를 것이 없다. Paseo와 T3 Code는 Agent SDK로 띄우고 사용자·프로젝트·로컬 설정을 모두 읽으므로 지침, skill, 훅, deny가 적용된다(D31, R25). 두 앱은 권한 모드를 직접 정하므로 `defaultMode`는 앱 설정이 이긴다. T3 Code에서 `CLAUDE_CONFIG_DIR`를 따로 둔 계정은 `~/.claude`를 읽지 않아 sstack이 적용되지 않는다(R25). 훅 알림(`systemMessage`)이 보이지 않을 수 있어, 터미널이 아닌 앱에서 띄운 세션(`CLAUDE_CODE_ENTRYPOINT`가 `cli`가 아님)에서는 점검 알림을 에이전트가 첫 답에 전하게 한다.
+- **샌드박스 안에서 설치:** 샌드박스는 `.claude` 설정 파일과 훅 폴더, `.git/config` 쓰기를 막는다(D12). `install.sh`는 먼저 쓸 수 있는지 보고, 막혔으면 아무것도 바꾸지 않고 샌드박스 밖에서 다시 실행하라고 알린다.
   - OS 동작은 `tests/smoke.sh`로 확인하고, `os-smoke.yml`이 Windows·macOS runner에서 같은 스크립트를 돌린다(G3, D9). 테스트를 워크플로가 아닌 파일에 두는 것은 비슷한 하네스와 같다(R5 planning-with-files, R6 OpenSpec; 사용자 결정 2026-12-10).
 
 ## 3. 구성 요소
@@ -72,12 +74,12 @@ repo 적용 --project --local: repo에는 .git/info/exclude만, 작업 문서는
 - **묻지 않고 정하기:** 구현 중 애매한 판단은 묻지 않고 정한 뒤 "정한 것 — 이유 — 틀렸을 때 비용"을 plan의 `## 결정·메모`(작업 문서가 없으면 마지막 보고)에 남긴다. 멈추고 묻는 것은 승인된 요구를 바꾸는 결정, 되돌리기 어려운 작업, 요청에 없는 인증·권한·비밀값 변경, 다른 사람이나 운영 환경에 영향을 주는 작업 네 가지뿐이다(A10, R12, R13. 사용자 결정 2026-12-20). 작은 부작용은 멈추지 않고 보고한다. Opus 5.6은 작은 부작용에도 멈춰 일을 끝내지 못할 때가 있다(D28). 같은 가이드가 이런 지시는 다른 지시를 덜 따르게 할 수 있다고 하므로 문구를 짧게 둔다. 기록 위치는 따로 만들지 않고 plan을 쓴다(R12·R13은 커밋하지 않는 별도 파일을 쓴다).
 
 ### 3-2. intent·units·spec·plan
-- **산출물 연쇄:** 플레이북을 따른다. 승인된 intent로 spec을 쓰고, 승인된 spec으로 구현한다(S1, D1; intent 먼저 승인은 사용자 결정 2026-12-07). 플레이북(S1, 2026-08)은 plan 승인도 요구하지만, 최신 Best practices(D1, 2026-12-22 확인)는 spec을 쓴 뒤 새 세션에서 바로 구현하라고 하고 plan mode를 언급하지 않는다. Claude Code를 만든 Boris Cherny도 plan mode를 쓰지 않는다고 했다(T10). 그래서 plan 승인은 데이터 마이그레이션, 인증, 결제처럼 되돌리기 어려운 작업에만 둔다.
+- **산출물 연쇄:** PR 하나에 들어가는 작업은 spec 하나를 승인받고 구현한다. 공식 문서의 `SPEC.md` 하나와 같은 방식이다(D1; 사용자 결정 2026-12-22, intent를 먼저 승인하던 2026-12-07 결정을 바꿈). PR 하나보다 큰 기능은 intent → units → 단위 spec 순서로 승인받는다(S1). repo의 AGENTS.md가 문서 구성을 따로 정했으면 그것을 따른다. 플레이북(S1, 2026-08)은 plan 승인도 요구하지만, 최신 Best practices(D1, 2026-12-22 확인)는 spec을 쓴 뒤 새 세션에서 바로 구현하라고 하고 plan mode를 언급하지 않는다. Claude Code를 만든 Boris Cherny도 plan mode를 쓰지 않는다고 했다(T10). 그래서 plan 승인은 데이터 마이그레이션, 인증, 결제처럼 되돌리기 어려운 작업에만 둔다.
 - **언제·누가:** 여러 파일에 걸치거나 요구가 불분명할 때만 만든다(D1). 에이전트가 인터뷰해 초안을 쓰고 사람이 승인한다(S1, D1). 에이전트 혼자 만든 문서는 의도를 잘 담지 못했다(L1).
 - **위치:** 작업 문서 폴더의 `intent/`, `units/`, `spec/`, `plan/`에 작업 이름으로(S2). 폴더를 나눈 것은 근거 없음.
 - **브랜치와 worktree:** 브랜치를 먼저 만들고 그 브랜치에서 문서를 쓴다. 동시에 여러 작업을 할 때만 `claude -w`로 worktree를 나눈다(D1, D15). `worktree.baseRef`는 기본값 `fresh`(사용자 결정 2026-12-02).
 - **여러 PR로 나뉘는 기능:** intent와 `units/<기능>.md`는 기능에 하나, 단위마다 spec·plan·브랜치·PR을 하나씩 둔다. PR 하나보다 큰 작업은 intent가 되고(S1), 큰 변경을 독립 단위로 나눠 단위마다 PR을 연다(D26 `/batch`). 단위 목록을 별도 파일에 두고 단위마다 spec을 두는 것, 기능 단위로 세로로 자르는 것, 마지막에 전체 연결을 확인하는 것은 공개 저장소 관례다(R6, R19, R20, R21, R22). 이름 `units`는 사용자 결정(2026-12-08).
-- **내용:** intent는 문제, 원하는 결과, 영향받는 사용자·시스템, 제약, 미해결 질문(S1, S2). spec은 요구, 범위 밖, 완료 기준, 검증 방법. 명시되지 않은 결함은 잘 예상되지 않는다(P8). intent와 spec이 다르면 승인된 spec을 따른다. plan은 작업 순서(체크박스와 확인 방법)와 결정·메모만 둔다. 앞의 것은 compaction 뒤 이어서 일하는 데, 뒤의 것은 사람이 나중에 결정을 검토하는 데 쓴다. 바뀌는 파일과 테스트 목록은 뺐다. 순서가 중요할 때만 단계를 적고 나머지는 목표로 지시하라는 공식 권고를 따른다(D30).
+- **내용:** intent는 문제, 원하는 결과, 영향받는 사용자·시스템, 제약, 미해결 질문(S1, S2). spec은 문제, 원하는 결과(단위 spec에서는 intent에 있으므로 뺌), 요구, 범위 밖, 완료 기준, 검증 방법. 명시되지 않은 결함은 잘 예상되지 않는다(P8). intent와 spec이 다르면 승인된 spec을 따른다. plan은 작업 순서(체크박스와 확인 방법)와 결정·메모만 둔다. 앞의 것은 compaction 뒤 이어서 일하는 데, 뒤의 것은 사람이 나중에 결정을 검토하는 데 쓴다. 바뀌는 파일과 테스트 목록은 뺐다. 순서가 중요할 때만 단계를 적고 나머지는 목표로 지시하라는 공식 권고를 따른다(D30).
 - **구현 시작:** spec을 저장한 뒤 `/clear`하고 구현을 시작한다. `SessionStart` 훅이 clear에서도 작업 문서 경로를 넣어, 사용자는 "구현해 줘"만 말하면 된다(D1, D7). plan mode로 plan을 승인받은 작업은 `showClearContextOnPlanAccept: true`로 승인하면서 컨텍스트를 비운다(D4).
 - **항목:** 자기 테스트로 확인되는 가장 작은 결과 단위(R12, R4, R13, T9). 크기 숫자 기준은 근거 없음. 사람이 승인하는 plan이면 항목마다 확인 방법이 있는지 본다. 체크되지 않은 첫 항목이 다음 할 일이라 진행 파일을 따로 두지 않는다(R6, R12). plan을 파일로 두고 결과를 대조하면 약속이 더 지켜졌다(P7).
 - **plan과 구현 맞추기:** plan은 규칙이 아니라 작업 목록이라 구현하면서 고치고, 구현과 같은 커밋에 넣는다(S1, D28). 기준은 spec이다. 요청하지 않은 변경은 `check-spec`이 diff에서 찾고, PR에서 사람이 승인한다(D1, B6).
@@ -87,7 +89,7 @@ repo 적용 --project --local: repo에는 .git/info/exclude만, 작업 문서는
 
 | skill | 하는 일 | 호출 | 근거 |
 |---|---|---|---|
-| `spec` | 질문으로 intent 초안을 승인받는다. 코드에서 추론한 것은 가정으로 밝혀 확인받는다. PR 하나보다 크면 units 목록을 승인받고, 지금 단위의 spec을 승인받아 저장·커밋한다 | 자동 허용 | D1, S1, T1, T7, P7, R4, R12 |
+| `spec` | 질문으로 요구를 좁혀 spec을 승인받아 저장·커밋한다. 코드에서 추론한 것은 가정으로 밝혀 확인받는다. PR 하나보다 크면 intent와 units 목록을 먼저 승인받고 단위마다 spec을 쓴다 | 자동 허용 | D1, S1, T1, T7, P7, R4, R12 |
 | `check-spec` | 완료 기준을 직접 실행해 확인하고(앱 동작은 `/verify`), 요구가 모두 구현됐는지, 경계 조건에 테스트가 있는지, 요청하지 않은 변경이 있는지 diff를 spec과 대조한다. 근거로 명령과 결과를 붙이고 스타일은 다루지 않는다. 마지막 단위면 기능 전체 연결도 본다. 모두 통과하면 `retro`를 권한다 | 자동 허용 | D1, D3, A1, B6, P8 |
 | `handoff` | plan의 `## 결정·메모`에 다음 세션에 넘길 내용을 남긴다 | 수동 | D1, S1, P2, A6 |
 | `retro` | 끝난 세션을 보고 하네스 수정안과 changelog 초안을 제안한다. 반복된 실패는 테스트·린트·훅·eval 케이스·REVIEW.md 한 줄로 막는 안을 먼저 낸다. 기본 제공 `/insights`(D26)와 겹치는지는 아직 비교하지 않았다 | 수동 | R10, P4, E2, A10 |
@@ -115,7 +117,7 @@ repo 적용 --project --local: repo에는 .git/info/exclude만, 작업 문서는
 - **강제 수단은 적게.** 훅과 deny는 잘못 발동하고 관리가 필요하다. "거의 항상" 지켜지는 것은 훅으로 옮기지 않는다(D1).
 - **도구별:** Antigravity에는 compaction 이벤트가 없어 훅을 연결하지 않는다(AG). Codex는 `config.toml` `[hooks]`에 `SessionStart`만 두고 `/hooks`에서 신뢰한다. Codex `PreCompact`는 stdout을 쓰지 않는다(O6).
 - **공통:** 훅은 입력 JSON의 `cwd`에서 git을 실행한다(D15). `if`는 권한 규칙 하나만 담는다(D7, D14). 오래 걸리는 검사는 매번 강제하지 않고 `check-spec`에서 한 번(B3, P4).
-- **`Stop` 템플릿:** 검사 실패의 종료 코드 1은 훅 오류로 처리돼 Claude가 그냥 끝나므로 2로 바꾸고, 실패 출력은 stderr로 보낸다(A10, D7). 로컬에서도 실행한다. sstack의 적용 범위가 로컬 CLI이고, plan 승인을 뺀 만큼 자동 검사가 필요하기 때문이다. D1의 예시도 로컬과 클라우드를 나누지 않는다. A10의 예시는 훅이 샌드박스 밖에서 돈다는 이유로 클라우드에서만 돌리므로, check.sh에는 이 컴퓨터에서 직접 돌려도 되는 명령만 적는다. 끄려면 `SSTACK_STOP_CHECK=0`. 기본 브랜치와 같거나 마지막으로 통과한 뒤 바뀐 것이 없으면 건너뛴다(근거 없음, 질문에 답만 한 턴이 느려지지 않게). 세 번 되돌려 보낸 뒤 포기하는 것은 A10의 팀 관행이고, Claude Code 자체도 연속 8번 되돌리면 끝낸다(D7). 실패 출력은 훅 출력 상한(D7) 때문에 끝 80줄·8,000자만 보낸다(A10). 세션별로 시도 횟수를 따로 센다. 클라우드 Project thread는 repo의 훅·deny를 읽지 않아 one-repo 클라우드 세션에서만 동작한다(A10). check.sh가 느리면 매 턴이 느려지므로 오래 걸리는 검사는 CI에 둔다(A10). 셸 형식으로 부른다. exec 형식은 Windows에서 `command`가 실제 실행 파일이어야 한다(D7).
+- **`Stop` 템플릿:** 검사 실패의 종료 코드 1은 훅 오류로 처리돼 Claude가 그냥 끝나므로 2로 바꾸고, 실패 출력은 stderr로 보낸다(A10, D7). 로컬에서도 실행한다. sstack의 적용 범위가 로컬 CLI이고, plan 승인을 뺀 만큼 자동 검사가 필요하기 때문이다. D1의 예시도 로컬과 클라우드를 나누지 않는다. A10의 예시는 훅이 샌드박스 밖에서 돈다는 이유로 클라우드에서만 돌리므로, check.sh에는 이 컴퓨터에서 직접 돌려도 되는 명령만 적는다. 끄려면 `SSTACK_STOP_CHECK=0`. 기본 브랜치와 같거나 마지막으로 통과한 뒤 바뀐 것이 없으면 건너뛴다(근거 없음, 질문에 답만 한 턴이 느려지지 않게). 세 번 되돌려 보낸 뒤 포기하는 것은 A10의 팀 관행이고, Claude Code 자체도 연속 8번 되돌리면 끝낸다(D7). 실패 출력은 훅 출력 상한(D7) 때문에 끝 80줄·8,000자만 보낸다(A10). 세션별로 시도 횟수를 따로 센다. 세 번째에는 "못 고치면 보고하고 멈춘다"고 알려, `systemMessage`가 보이지 않는 앱에서도 사용자가 실패를 안다. 검사 명령을 찾지 못하면(종료 코드 127) 코드 문제가 아니라 PATH 문제이므로 되돌려 보내지 않는다(근거 없음). 클라우드 Project thread는 repo의 훅·deny를 읽지 않아 one-repo 클라우드 세션에서만 동작한다(A10). check.sh가 느리면 매 턴이 느려지므로 오래 걸리는 검사는 CI에 둔다(A10). 셸 형식으로 부른다. exec 형식은 Windows에서 `command`가 실제 실행 파일이어야 한다(D7).
 - **`PreCompact`:** 요약에 남길 것은 사용자 의도·핵심 요구(원문), 교정과 금지 사항(원문), 결정과 이유, 완료한 작업과 정확한 경로·명령, 미해결 버그·실패한 접근·에러 원문, 진행 상태와 다음 단계(A7, A8, O3, P2, P3, D13). 반복된 도구 출력과 원본 로그는 요약하지 않게 한다(A7). 출력은 사실 문장으로(D7).
 - **`SessionStart` compact:** 공식 가이드는 compact matcher로 핵심 컨텍스트를 다시 넣으라고 하고, 예시는 짧은 상기 문구와 `git log`다(D14). plan mode의 plan과 최근 파일은 Claude Code가 다시 넣는다(D22). 공개 저장소 10곳은 경로와 현재 위치를 1~8KB로 넣고 문서 본문은 넣지 않는다(R5, R11, R20~R23. 사용자 결정 2026-12-08). 위치를 알려 주지 않은 파일은 쓰이지 않았다(P4).
 
@@ -123,7 +125,7 @@ repo 적용 --project --local: repo에는 .git/info/exclude만, 작업 문서는
 - **auto 모드를 쓰고, 그 아래에 고정 경계를 둔다.** Anthropic은 auto 모드가 사람 승인보다 위험한 명령을 더 잡는다고 보고(A5), 논문과 커뮤니티는 결정적인 차단을 원한다(P10, C2). 공식 문서는 둘을 함께 쓰라고 한다(D1). `defaultMode: "auto"`는 사용자 설정에 고정한다(D4, D10). `claude -p`에는 `--permission-mode auto`(A5, D1).
 - **deny:** `.env`, 키·인증서, `secrets/` 읽기를 사용자 설정에서 막는다(D1, D4, D11). 예외 없는 보호 경로만 repo deny로(D1). `.claude/`는 이미 보호 경로다(D10, D12).
 - **되돌릴 수 없는 명령 deny:** 기준은 "한 번 틀렸을 때 되돌릴 수 있는가"다. 커밋하지 않은 변경을 버리는 git 명령(`--hard`, `checkout --`, `stash drop`, `clean`, `restore`)과 merge(`gh pr merge`, `gh api *merge*`)를 사용자 설정과 `--project` 템플릿에 둔다. 사용자 설정은 클라우드로 가지 않는다(A10). Bash 규칙은 명령 문자열만 보므로 `git checkout .` 같은 다른 형태는 auto 모드 분류기에 남는다(A10, D11). push는 막지 않는다(D16).
-- **검사 파일 수정 deny:** `--project` 템플릿은 `.claude/hooks/**`, `.claude/settings*.json`, `scripts/check.sh`의 Edit을 막는다. Claude가 검사를 고쳐 통과시키지 못하게 한다(A10, D11). 고칠 때는 사람이 직접 고친다.
+- **검사 파일 수정 deny:** `--project` 템플릿은 `.claude/hooks/**`, `.claude/settings*.json`, `scripts/check.sh`의 Edit을 막는다. Claude가 검사를 고쳐 통과시키지 못하게 한다(A10, D11). 고칠 때는 사람이 직접 고친다. 처음 채우는 것은 `install.sh --project --check '<명령>'`으로 에이전트가 할 수 있고, 이미 명령이 있으면 `--check`는 바꾸지 않는다.
 - **샌드박스:** `sandbox.enabled: true`(D1, D12). 막힌 명령의 재실행은 기본 승인 흐름에 맡긴다. `allowUnsandboxedCommands`·`failIfUnavailable`은 선택·관리형 배포용이라 두지 않는다(D12, 사용자 결정 2026-12-02). 빌드가 막히면 필요한 경로·도메인만 허용한다(D12). `consult`의 CLI는 `allowWrite`·`allowedDomains`를 먼저, 안 되면 `excludedCommands`(D12). 리다이렉트나 `$(...)`가 섞인 호출은 `excludedCommands`가 적용되지 않아 그런 형태 없이 부른다(D12). 점검 기록을 위해 `~/agent-harness/.state`만 `allowWrite`에 더한다(D12).
 - **`/ship`을 막는 설정을 두지 않는다:** repo의 deny `Bash(git push *)`, ask `Bash(git *)`(D16).
 - **그 밖:** 대화로 말한 경계는 deny·ask 규칙으로 옮긴다. compaction에서 사라지기 때문이다(D1, D10, D11). 반복 차단은 `/permissions`나 `autoMode` 설정으로 푼다(D1, D10, D11). "다시 묻지 않기"로 넓은 허용을 쌓지 않고, `settings.local.json`은 커밋하지 않는다(P10, P11, C2). 권한에 대신 답하는 도구는 쓰지 않는다(L7). Codex는 `on-request` + `auto_review`, 헤드리스는 기본 read-only(O2, O8).

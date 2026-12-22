@@ -7,7 +7,7 @@ skill 5개, Claude Code 훅 3종(`SessionStart`, `PreCompact`, `PostToolUse`), �
 ## Workflow
 
 1. **브랜치.** 작업용 브랜치에서 시작한다. 동시에 여러 작업을 할 때만 `claude -w <이름>`으로 worktree를 나눈다.
-2. **정의.** `spec`으로 intent를 먼저 승인받는다. PR 하나에 들어가지 않는 기능이면 PR 단위로 나눈 units 목록을 승인받는다. 지금 만들 작업(단위)의 spec(완료 기준, 검증 방법)을 써서 승인받은 뒤 저장한다. 단위마다 브랜치·spec·plan·PR이 하나씩이다.
+2. **정의.** `spec`이 질문으로 요구를 좁혀 spec(문제, 요구, 완료 기준, 검증 방법)을 쓰고 승인받는다. PR 하나에 들어가지 않는 기능이면 intent와 PR 단위로 나눈 units 목록을 먼저 승인받고, 단위마다 브랜치·spec·PR을 하나씩 둔다.
 3. **구현.** `/clear` 뒤 "구현해 줘"라고 하면 된다. SessionStart 훅이 작업 문서 경로를 넣고, Claude가 `plan/<이름>.md`에 작업 순서와 결정을 적으면서 구현한다. plan은 따로 승인하지 않는다. 데이터 마이그레이션, 인증, 결제처럼 되돌리기 어려운 작업만 plan mode로 먼저 승인한다. 멈추기 전에는 Stop 훅이 `scripts/check.sh`를 돌린다.
 4. **확인.** `check-spec`이 새 컨텍스트에서 완료 기준을 실행해 확인하고, 구현을 spec과 대조해 근거와 함께 보고한다.
 5. **제출.** `/ship`(Claude Code) 또는 `gh pr create`로 PR을 연다. merge는 사람이 한다.
@@ -18,7 +18,7 @@ skill 5개, Claude Code 훅 3종(`SessionStart`, `PreCompact`, `PostToolUse`), �
 
 | Skill | Invoke | What it does |
 |---|---|---|
-| [`spec`](core/skills/spec/SKILL.md) | 자동 | 질문으로 요구를 좁혀 intent를 먼저 승인받고, PR 하나보다 크면 units 목록을 승인받은 뒤, 지금 만들 작업의 spec을 써서 승인받고 저장한다(repo에 있으면 커밋). |
+| [`spec`](core/skills/spec/SKILL.md) | 자동 | 질문으로 요구를 좁혀 spec을 승인받고 저장한다(repo에 있으면 커밋). PR 하나보다 크면 intent와 units 목록을 먼저 승인받는다. |
 | [`check-spec`](core/skills/check-spec/SKILL.md) | 자동 | 완료 기준을 실행해 확인하고, 빠진 요구와 요청하지 않은 변경을 근거와 함께 보고한다. 마지막 단위면 기능 전체 연결도 확인한다. |
 | [`handoff`](core/skills/handoff/SKILL.md) | `/handoff` | 세션을 비우기 전에 다음 세션이 이어 갈 내용을 plan에 남긴다. |
 | [`retro`](core/skills/retro/SKILL.md) | `/retro` | 끝난 세션을 돌아보고 하네스 수정안을 제안한다. 적용은 승인한 것만 한다. |
@@ -46,7 +46,8 @@ cd ~/agent-harness
 ./install.sh --host claude          # 필요하면 --host codex, --host agy
 ```
 
-- 기존 `~/.claude/settings.json`·`~/.codex/config.toml`이 다르면 diff만 보여 주고 덮어쓰지 않는다. 지킬 값을 `hosts/`에 옮긴 뒤 `--yes`로 다시 실행하면 백업하고 덮어쓴다.
+- 이미 `~/.claude/settings.json`이 있으면 sstack이 맡은 항목만 합친다. 직접 정한 값과 다른 도구(herdr 등)의 훅은 그대로 둔다. 바뀔 내용을 먼저 보여 주고, `--yes`를 붙이면 백업한 뒤 쓴다. `~/.codex/config.toml`은 합치지 않고 통째로 바꾸므로 지킬 값이 있으면 `--yes` 전에 확인한다.
+- 업데이트: `git pull` 뒤 `./install.sh --host claude --yes`를 다시 실행한다.
 - 설치 위치에 있던 파일은 `~/.agent-harness-backup/<시각>/`으로 옮긴다.
 - `--host claude`는 `~/.sstack`(repo 밖 작업 문서 폴더)을 Claude Code의 작업 폴더 밖 접근 허용 목록(`permissions.additionalDirectories`)에 넣는다.
 - 설치 뒤 Claude Code 새 세션에서 `/context all`로 지침과 skill이 로드됐는지 본다. Codex는 `/hooks`에서 SessionStart 훅을 신뢰한다.
@@ -81,10 +82,20 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 
 - 작업 문서 규칙은 두 방식 모두 사용자 지침(`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`)에 있다. `--project`로 만든 `AGENTS.md`에는 그 repo의 명령어와 주의할 점을 채운다.
 - `scripts/check.sh`의 `checks`에 그 repo의 빠른 검사 명령을 적는다. 바뀐 것이 있으면 Stop 훅이 Claude가 멈추기 전에 이 파일을 실행해, 실패하면 되돌려 보낸다(세 번 되돌린 뒤에도 실패하면 멈추게 둔다). 훅은 샌드박스 밖에서 돌므로 이 컴퓨터에서 직접 돌려도 되는 명령만 적는다. 끄려면 `SSTACK_STOP_CHECK=0`을 둔다.
+- `scripts/check.sh`가 비어 있으면 `install.sh --project --check '<명령>'`으로 채운다(여러 번 쓸 수 있다). Claude에게 "이 repo의 빠른 검사 명령을 정해서 채워줘"라고 맡겨도 된다. 한 번 채운 뒤에는 Claude가 고치지 못하고 사람이 직접 고친다.
 - `--project`로 만든 파일은 확인한 뒤 직접 커밋한다.
 - sstack을 업데이트한 뒤 `--project`를 다시 실행하면 sstack이 관리하는 부분만 최신으로 맞춘다. `.claude/settings.json`에는 템플릿의 deny와 훅 중 빠진 것만 더하고 직접 넣은 항목은 그대로 둔다. `.claude/hooks/on-stop.sh`는 템플릿으로 덮어쓰고, 예전 버전이 넣은 `.githooks/commit-msg`는 지운다. `AGENTS.md`, `CLAUDE.md`, `scripts/check.sh`는 건드리지 않는다. 바뀐 파일이 있으면 그 repo에 커밋한다.
 - repo 키는 origin URL(없으면 공유 `.git` 폴더 경로)로 만든다. 같은 repo의 모든 worktree가 같은 작업 문서 폴더를 쓴다.
 - 기본 브랜치가 `main`이 아니면 `git remote set-head origin -a`로 `origin/HEAD`를 맞춘다.
+
+## Works with
+
+로컬 Claude Code를 쓰는 도구면 따로 설정할 것이 없다. Windows에서 WSL을 쓰면 sstack도 그 WSL 안에 설치한다(Windows와 WSL의 홈 폴더가 다르다).
+
+| | 적용되는 것 | 알아 둘 점 |
+|---|---|---|
+| 터미널의 Claude Code, herdr | 전부 | herdr가 `~/.claude/settings.json`에 넣은 훅은 설치할 때 그대로 둔다. |
+| Paseo, T3 Code | 지침, skill, 훅, deny | 권한 모드는 앱에서 고른 것이 쓰인다. 훅 알림이 화면에 안 보일 수 있어 Claude가 답에서 전한다. T3 Code에서 `CLAUDE_CONFIG_DIR`를 따로 둔 계정에는 적용되지 않는다. |
 
 ## Harness audit
 

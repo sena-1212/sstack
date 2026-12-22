@@ -42,11 +42,11 @@ if [ "$src" = compact ] || [ "$src" = clear ]; then
   # 여러 PR로 나눈 기능이면 spec 첫 줄들에 상위 intent·units 경로가 있다. 없으면 같은 이름의 intent를 쓴다.
   up() { [ -f "$sp" ] && head -n 5 "$sp" | tr -d '\r' | grep -oE "$1/[^ \`,]+\.md" | head -n1; }
   it=$(up intent); it=${it:-intent/$name.md}; un=$(up units)
-  if [ ! -f "$base/$it" ] && [ ! -f "$sp" ]; then
+  if [ ! -f "$base/$it" ] && [ ! -f "$sp" ] && [ ! -f "$pl" ]; then
     [ "$src" = clear ] && exit 0                                             # 비운 뒤에는 문서가 있을 때만 알린다
     def=$(git -C "$root" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null); def=${def#origin/}
     [ "$(git -C "$root" branch --show-current)" = "${def:-main}" ] && exit 0   # 기본 브랜치에서는 출력하지 않음
-    echo "현재 작업($name)에 맞는 intent·spec 파일이 없다. 작업 문서는 ${loc}intent/·${loc}spec/ 아래에 있다."; exit 0
+    echo "현재 작업($name)에 맞는 spec 파일이 없다. 작업 문서는 ${loc}spec/ 아래에 있다."; exit 0
   fi
   # 다른 하네스처럼 현재 위치(진행·다음 할 일·목표 한 줄)와 문서 경로만 넣고, 문서 본문은 넣지 않는다.
   # plan mode의 plan은 Claude Code가 compaction 뒤 디스크에서 다시 넣는다(공식 문서).
@@ -54,7 +54,8 @@ if [ "$src" = compact ] || [ "$src" = clear ]; then
     set -- $k; [ -n "${2:-}" ] && [ -f "$base/$2" ] && docs="${docs:+$docs, }$1 ${loc}$2"
   done
   echo "현재 작업은 $name 이다. 작업 문서 본문은 지금 대화에 없다. 문서: $docs. 문서끼리 다르면 승인된 spec이 우선이다."
-  goal=$([ -f "$base/$it" ] && awk '{sub(/\r$/,"")} /^## 원하는 결과/{p=1;next} /^## /{p=0} p && NF{print; exit}' "$base/$it")
+  gf="$base/$it"; [ -f "$gf" ] || gf=$sp                                      # PR 하나짜리 작업은 spec에 원하는 결과가 있다
+  goal=$([ -f "$gf" ] && awk '{sub(/\r$/,"")} /^## 원하는 결과/{p=1;next} /^## /{p=0} p && NF{print; exit}' "$gf")
   [ -n "$goal" ] && echo "목표: ${goal:0:300}"
   if [ -f "$pl" ]; then
     items=$(awk '{sub(/\r$/,"")} /^## 작업 순서/{p=1;next} /^## /{p=0} p' "$pl" | grep -E '^- \[[ xX]\]')   # 들여쓴 하위 항목은 세지 않는다
@@ -84,6 +85,7 @@ if [ "$src" = startup ]; then
   check_due "$model"
   [ -n "$due" ] || exit 0
   note=$(agent_note)
+  told="$note"; case "${CLAUDE_CODE_ENTRYPOINT:-}" in ""|cli) ;; *) told="$note 이 앱(Paseo, T3 Code 등)에서는 훅 알림이 화면에 보이지 않을 수 있어, 첫 답 끝에 이 사실과 할 일(/doctor prompt-audit, /skill-doctor)을 한 줄로 전하면 사용자가 알 수 있다." ;; esac
   # 다시 알리는 간격을 늘린다: 첫 알림 뒤 1일, 두 번째 뒤 2일, 세 번째부터 7일(gstack 업그레이드 안내와 같은 간격).
   # 점검 기록 내용이나 처음 보는 모델이 바뀌면 처음부터 다시 센다. 알리지 않는 날에도 에이전트에게는 기록 방법을 넣는다.
   key=$({ tr -d '\r' < "$audit"; printf '|%s' "$mkey"; } | cksum | cut -d' ' -f1)
@@ -96,7 +98,7 @@ if [ "$src" = startup ]; then
   case "${level:-0}" in 0) gap=1 ;; 1) gap=2 ;; *) gap=7 ;; esac
   nx=$(date -d "$today +$gap days" +%F 2>/dev/null || date -j -v+"${gap}"d -f %F "$today" +%F 2>/dev/null) || exit 0
   echo "$nx $(( ${level:-0} + 1 )) $key" > "$stamp"
-  jq -n --arg m "$due. 하네스를 점검할 때다: /doctor prompt-audit, /skill-doctor를 실행한다(절차: ~/agent-harness/docs/DESIGN.md 4-1). 마치면 Claude에게 \"하네스 점검 끝났어\"라고 말하면 기록한다." --arg c "$note" \
+  jq -n --arg m "$due. 하네스를 점검할 때다: /doctor prompt-audit, /skill-doctor를 실행한다(절차: ~/agent-harness/docs/DESIGN.md 4-1). 마치면 Claude에게 \"하네스 점검 끝났어\"라고 말하면 기록한다." --arg c "$told" \
     '{systemMessage: $m, hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $c}}'
 fi
 exit 0

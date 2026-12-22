@@ -36,6 +36,7 @@
 | D28 | Prompting Claude Opus 5.6 (2026-12-21 출시 모델: 작은 부작용에도 멈춤, 느린 테스트에 오래 머묾, 노력 수준은 medium부터, 꼭 필요한 승인은 프롬프트가 아니라 앱에서 강제) — https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6 |
 | D29 | Claude Opus 5.6 migration guide — https://platform.claude.com/docs/en/models/opus-5-6/migration-guide |
 | D30 | Prompting best practices (단계 나열보다 목표, 순서나 완전성이 중요할 때만 번호 단계, Opus 5에서는 자기 검증 지시를 뺌) — https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices |
+| D31 | Agent SDK: Claude Code features (`settingSources`를 빼면 CLI와 같은 사용자·프로젝트·로컬 설정을 읽음, settings.json 훅도 실행) — https://code.claude.com/docs/en/agent-sdk/claude-code-features |
 
 ## Anthropic · OpenAI · Google 자료
 | 코드 | 자료 |
@@ -157,6 +158,7 @@
 | R22 | modu-ai/moai-adk (`.moai/specs/SPEC-*`, "split the SPEC", `feat/SPEC-XXX`, `session_start_compact.go`) |
 | R23 | tzachbon/smart-ralph (`specs/_epics/<epic>/epic.md`, `.current-spec` 포인터, SessionStart 목표 한 줄) |
 | R24 | oh-my-openagent `omo-codex` 규칙 `windows-git-bash.md` (Windows 네이티브 Codex에서 Git Bash 우선, PATH에 없으면 `C:\Program Files\Git\bin\bash.exe`, PowerShell은 Windows 전용 작업에만), openai/codex 이슈 #16717 (Windows 에이전트 셸이 PowerShell로 고정) |
+| R25 | 로컬 Claude Code를 띄우는 앱 소스(2026-12-22 확인): getpaseo/paseo `packages/server/src/server/agent/providers/claude/agent.ts` (`settingSources`: user·project·local), pingdotgg/t3code `apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts` (같음, `CLAUDE_CONFIG_DIR`가 다르면 user 제외, Stop 훅 알림 숨김), ogulcancelik/herdr `docs` integrations (`herdr integration install claude`가 Claude settings.json에 훅을 넣음) |
 
 ## 커뮤니티 (`community/`)
 | 코드 | 스레드 |

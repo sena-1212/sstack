@@ -13,7 +13,13 @@ base="${TMPDIR:-/tmp}/sstack-stop-check-${sid:-unknown}"
 if [ -z "$(git status --porcelain 2>/dev/null)" ] && git merge-base --is-ancestor HEAD origin/HEAD 2>/dev/null; then exit 0; fi
 state=$({ git rev-parse HEAD; git diff HEAD; git ls-files -o --exclude-standard -z | xargs -0 cksum; } 2>/dev/null | cksum)
 [ "$(cat "$base.ok" 2>/dev/null)" = "$state" ] && exit 0
-if bash scripts/check.sh > "$base.log" 2>&1 < /dev/null; then echo "$state" > "$base.ok"; rm -f "$base.tries" "$base.log"; exit 0; fi
+bash scripts/check.sh > "$base.log" 2>&1 < /dev/null; rc=$?
+if [ "$rc" = 0 ]; then echo "$state" > "$base.ok"; rm -f "$base.tries" "$base.log"; exit 0; fi
+# 127: 검사 명령을 찾지 못함. 코드 문제가 아니라 이 앱이 물려받은 PATH 문제라 되돌려 보내지 않는다.
+if [ "$rc" = 127 ]; then
+  echo '{"systemMessage": "scripts/check.sh의 명령을 찾지 못해 검사를 건너뛰었다. 이 앱이나 터미널의 PATH에 그 도구가 있는지 확인한다."}'
+  exit 0
+fi
 echo try >> "$base.tries"
 if [ "$(wc -l < "$base.tries")" -gt 3 ]; then
   rm -f "$base.tries"
@@ -21,6 +27,7 @@ if [ "$(wc -l < "$base.tries")" -gt 3 ]; then
   exit 0
 fi
 echo "scripts/check.sh 실패:" >&2
+[ "$(wc -l < "$base.tries")" -eq 3 ] && echo "마지막으로 되돌려 보낸다. 이번에도 고치지 못하면 실패한 검사를 사용자에게 보고하고 멈춘다." >&2
 tail -n 80 "$base.log" | tail -c 8000 >&2
 echo "검사가 틀렸거나 필요한 것에 접근할 수 없으면 우회하지 말고 무엇이 막는지 말한다." >&2
 echo "Checks failed"

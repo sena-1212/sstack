@@ -33,6 +33,14 @@ install() {
   "$py" -c 'import yaml' || { echo "FAIL: 훅의 Python 명령($py)으로 yaml을 못 읽음"; exit 1; }
   out=$(bash "$H/install.sh" --host claude --yes)
   echo "$out" | grep -q '백업' && { echo "FAIL: 다시 실행했는데 백업이 생김"; echo "$out"; exit 1; }
+  # 다른 도구(herdr 등)의 훅과 사용자가 정한 값은 남기고, sstack 훅은 하나만 있어야 한다
+  C="$HOME/.claude/settings.json"
+  jq '.model="opus" | .permissions.defaultMode="acceptEdits" | .permissions.deny=["Read(./mine)"] | .hooks.SessionStart += [{"hooks":[{"type":"command","command":"herdr-hook"}]}] | .hooks.PreCompact[0].hooks[0].command="bash \"$HOME/.claude/hooks/pre-compact.sh\" --old"' "$C" > "$C.t" && mv "$C.t" "$C"
+  bash "$H/install.sh" --host claude > "$W/o.txt"; grep -q '아직 쓰지 않았다' "$W/o.txt" || { echo "FAIL: --yes 없이 설정을 씀"; exit 1; }
+  bash "$H/install.sh" --host claude --yes > "$W/o.txt"
+  jq -e '.model=="opus" and .permissions.defaultMode=="acceptEdits" and (.permissions.deny|index("Read(./mine)")!=null and index("Bash(git clean *)")!=null)
+    and ([.hooks.SessionStart[].hooks[].command]|length==2 and any(.=="herdr-hook")) and ([.hooks.PreCompact[].hooks[].command]|length==1 and (.[0]|endswith("--old")|not))' "$C" >/dev/null || { echo "FAIL: 사용자 설정 병합"; cat "$C"; exit 1; }
+  bash "$H/install.sh" --host claude --yes | grep '백업' && { echo "FAIL: 병합 뒤 다시 실행했는데 백업이 생김"; exit 1; }
   bash "$H/install.sh" --host codex --yes
   bash "$H/install.sh" --host agy
   [ -f "$HOME/.agents/skills/spec/SKILL.md" ] && [ -f "$HOME/.gemini/config/skills/spec/SKILL.md" ] || { echo "FAIL: codex/agy skill 링크"; exit 1; }
@@ -70,6 +78,12 @@ hooks() {
   [ "$(bash "$H/core/scripts/work-docs.sh" --name | tr -d '\r')" = big-2-b ] || { echo "FAIL: 연결은 브랜치마다 남아야 한다"; exit 1; }
   out=$(jq -n --arg cwd "$(nat "$R")" '{source:"clear",cwd:$cwd}' | bash "$HOME/.claude/hooks/session-start.sh")
   echo "$out" | grep -qF 'spec spec/big-2-b.md' || { echo "FAIL: clear 출력에 작업 문서 경로 없음"; echo "$out"; exit 1; }
+  git checkout -qb solo; printf '## 문제\nx\n\n## 원하는 결과\n혼자 쓰는 목표\n' > spec/solo.md
+  out=$(jq -n --arg cwd "$(nat "$R")" '{source:"clear",cwd:$cwd}' | bash "$HOME/.claude/hooks/session-start.sh")
+  echo "$out" | grep -qF '목표: 혼자 쓰는 목표' || { echo "FAIL: spec만 있는 작업의 목표"; echo "$out"; exit 1; }
+  git checkout -qb plan-only; printf '## 완료 기준\n- a\n\n## 작업 순서\n- [ ] 1. 가\n' > plan/plan-only.md
+  out=$(jq -n --arg cwd "$(nat "$R")" '{source:"compact",cwd:$cwd}' | bash "$HOME/.claude/hooks/session-start.sh")
+  echo "$out" | grep -qF '0/1 항목 체크됨' || { echo "FAIL: plan만 있는 작업"; echo "$out"; exit 1; }
   git checkout -qb no-docs; out=$(jq -n --arg cwd "$(nat "$R")" '{source:"clear",cwd:$cwd}' | bash "$HOME/.claude/hooks/session-start.sh")
   [ -z "$out" ] || { echo "FAIL: 문서가 없는데 clear에서 출력함: $out"; exit 1; }
   git checkout -q worktree-feat/x
@@ -83,6 +97,9 @@ hooks() {
   rm -f "$H/.state/audit-notified"
   o=$(echo '{"source":"startup","model":"model-y"}' | HARNESS_TODAY=2026-10-02 bash "$HOME/.claude/hooks/session-start.sh")
   echo "$o" | jq -r .systemMessage | grep -q 'model-x → model-y' || { echo "FAIL: 모델 변경 알림 문구: $o"; exit 1; }
+  rm -f "$H/.state/audit-notified"                             # 터미널이 아닌 앱에서는 에이전트에게 알림을 전하게 한다
+  o=$(echo '{"source":"startup","model":"model-y"}' | CLAUDE_CODE_ENTRYPOINT=t3-code HARNESS_TODAY=2026-10-02 bash "$HOME/.claude/hooks/session-start.sh")
+  c=$(printf '%s' "$o" | jq -r .hookSpecificOutput.additionalContext); case "$c" in *"첫 답 끝에"*) ;; *) echo "FAIL: 앱 세션의 점검 알림: $c"; exit 1 ;; esac
   rm -f "$H/.state/last-audit" "$H/.state/audit-notified"      # 첫 실행: 기록 파일이 없을 때만 알림 없이 기준을 적는다
   o=$(echo '{"source":"startup","model":"model-x"}' | HARNESS_TODAY=2026-12-01 bash "$HOME/.claude/hooks/session-start.sh")
   [ -z "$o" ] || { echo "FAIL: 첫 실행에서 알림이 뜸: $o"; exit 1; }
@@ -134,6 +151,15 @@ project() {
   [ "$(st e)" = 0 ] || { echo "FAIL: 기본 브랜치와 같은데 검사를 돌림"; exit 1; }
   git commit -q --allow-empty -m next; [ "$(st e)" = 2 ] || { echo "FAIL: 기본 브랜치보다 앞선 커밋을 검사하지 않음"; exit 1; }
   cp "$H/core/templates/project/scripts/check.sh" scripts/check.sh
+  # 명령을 찾지 못하면(127) 되돌려 보내지 않는다. OS 경로 형식의 CLAUDE_PROJECT_DIR(Windows는 C:\...)로도 돈다
+  bash "$H/install.sh" --project --check 'no-such-command-sstack' > "$W/o.txt"; grep -q '채움: scripts/check.sh' "$W/o.txt" || { echo "FAIL: --check가 채우지 않음"; exit 1; }
+  [ "$(st f)" = 0 ] || { echo "FAIL: 없는 명령에서 되돌려 보냄"; exit 1; }
+  cp "$H/core/templates/project/scripts/check.sh" scripts/check.sh
+  bash "$H/install.sh" --project --check "echo 'it'\\''s ok' >> q.txt" --check 'false' > "$W/o.txt"
+  p=$(nat "$PWD"); set +e; printf '{"session_id":"smoke-g"}' | env -u SSTACK_STOP_CHECK CLAUDE_PROJECT_DIR="$p" TMPDIR="$W" bash "$p/.claude/hooks/on-stop.sh" 2> "$W/err.txt" >/dev/null; rc=$?; set -e
+  { [ "$rc" = 2 ] && grep -q -- '- false' "$W/err.txt" && [ "$(cat q.txt)" = "it's ok" ]; } || { echo "FAIL: --check 명령 실행(rc=$rc)"; cat "$W/err.txt" scripts/check.sh; exit 1; }
+  bash "$H/install.sh" --project --check 'true' > "$W/o.txt"; grep -q '건너뜀: --check' "$W/o.txt" || { echo "FAIL: 이미 있는 검사를 --check로 바꿈"; exit 1; }
+  rm -f q.txt; cp "$H/core/templates/project/scripts/check.sh" scripts/check.sh
   n=$(bash "$H/install.sh" --project | grep -c '추가\|만듦\|갱신' || true); [ "$n" = 0 ] || { echo "FAIL: 다시 실행했는데 바뀐 것이 $n 개"; exit 1; }
   # 이미 있는 settings.json: 사용자 항목은 두고 템플릿의 deny·Stop 훅 중 빠진 것만 더한다. 다시 실행하면 바뀌지 않는다. on-stop.sh가 템플릿과 다르면 새로 복사한다.
   printf '{"permissions":{"deny":["Read(./x)","Bash(git clean *)"]},"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo mine"}]}]},"model":"opus"}' > .claude/settings.json

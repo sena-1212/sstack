@@ -11,7 +11,7 @@
 - 작업 문서 폴더는 `bash ~/agent-harness/core/scripts/work-docs.sh`가 출력하는 폴더다. 아무것도 출력하지 않으면 sstack을 적용하지 않은 repo이므로 이 절의 규칙을 쓰지 않는다.
 - 작업 문서 폴더가 repo 루트면 작업 문서를 커밋한다. repo 밖 폴더면(팀이 하네스를 채택하지 않은 repo) 그 폴더에 저장만 하고 커밋하지 않는다.
 - 작업 이름은 `bash ~/agent-harness/core/scripts/work-docs.sh --name`의 출력이다. spec·plan은 작업 문서 폴더의 `spec/<작업 이름>.md`, `plan/<작업 이름>.md`다.
-- 작업이 PR 하나에 들어가면 intent도 `intent/<작업 이름>.md`다. 여러 PR로 나눈 기능이면 `intent/<기능>.md`와 단위 목록 `units/<기능>.md`가 기능에 하나씩 있고, 단위마다 spec·plan이 있다. 단위 spec의 첫 줄에 상위 intent·units 경로가 있다.
+- PR 하나에 들어가는 작업의 기준 문서는 spec 하나다. 여러 PR로 나눈 기능이면 `intent/<기능>.md`와 단위 목록 `units/<기능>.md`가 기능에 하나씩 있고, 단위마다 spec이 있다. 단위 spec의 첫 줄에 상위 intent·units 경로가 있다. repo의 AGENTS.md가 작업 문서 구성을 따로 정했으면 그것을 따른다.
 - spec이 승인된 작업은 plan 승인을 기다리지 않고 구현한다. 데이터 마이그레이션, 인증, 결제처럼 잘못되면 되돌리기 어려운 작업만 plan mode로 plan을 먼저 승인받는다.
 - 구현을 시작할 때 `plan/<작업 이름>.md`를 쓴다(승인받은 plan이 있으면 그 내용으로). 섹션은 둘이다: `## 작업 순서`(줄 맨 앞 `- [ ]` 체크박스, 항목마다 확인 방법)와 `## 결정·메모`. 확인까지 끝낸 항목만 체크하고, 더 나은 방법이 보이면 plan을 고치면서 진행한다. repo에 있는 plan은 구현과 같은 커밋에 넣는다.
 - 단위의 `check-spec`이 통과하면 `units/<기능>.md`에서 그 단위의 상태를 `완료`로 바꾼다.

@@ -1,29 +1,31 @@
 #!/usr/bin/env bash
 # install.sh --host claude|codex|agy [--yes]   컴퓨터에 설치한다(도구마다 한 번).
-# install.sh --project [--local]              지금 있는 git repo에 적용한다(repo마다 한 번).
+# install.sh --project [--local]              지금 있는 git repo에 적용한다(repo마다 한 번, sstack을 업데이트한 뒤 다시).
 # 핵심층(core/)은 도구의 위치로 symlink하고, 연결층 설정(hosts/)은 복사한다.
-#   --yes    기존 설정 파일과 다르면 diff를 보여 준 뒤 백업하고 덮어쓴다.
-#            없으면 덮어쓰지 않고 옆에 <파일>.harness-new 로 둔다.
+#   --yes    설정 파일이 바뀌면 diff를 보여 준 뒤 백업하고 쓴다. 없으면 쓰지 않고 옆에 <파일>.harness-new 로 둔다.
+#            ~/.claude/settings.json은 sstack이 맡은 항목만 더하고 다른 도구(herdr 등)의 훅과 사용자가 정한 값은 그대로 둔다.
+#   --check '<명령>'   --project와 함께. scripts/check.sh가 비어 있을 때 검사 명령을 채운다(여러 번 쓸 수 있다).
 #   --project          repo에 커밋할 파일을 만든다. 나만 쓰는 repo나 팀이 하네스 사용에 합의한 repo에 쓴다.
 #   --project --local  repo에 아무것도 커밋하지 않는다. 여러 사람이 쓰는데 팀이 합의하지 않은 repo에 쓴다.
 #                      작업 문서는 repo 밖 ~/.sstack/projects/<repo 키>/에 둔다.
 # 백업은 ~/.agent-harness-backup/<시각>/ 아래에 홈 기준 경로 그대로 둔다(skill 폴더 안에 두면 skill로 로드될 수 있음).
 set -u
 
-usage() { echo "사용법: ./install.sh --host claude|codex|agy [--yes]  또는  ./install.sh --project [--local]" >&2; exit 1; }
-host=""; yes=""; project=""; local_mode=""
+usage() { echo "사용법: ./install.sh --host claude|codex|agy [--yes]  또는  ./install.sh --project [--local] [--check '<명령>']..." >&2; exit 1; }
+host=""; yes=""; project=""; local_mode=""; checks=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --host) [ $# -ge 2 ] || usage; host=$2; shift 2 ;;
     --yes) yes=1; shift ;;
     --project) project=1; shift ;;
     --local) local_mode=1; shift ;;
-    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+    --check) [ $# -ge 2 ] && [ -n "$2" ] || usage; checks+=("$2"); shift 2 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) echo "알 수 없는 인자: $1" >&2; usage ;;
   esac
 done
 if [ -n "$project" ]; then [ -z "$host" ] || usage
-elif [ -n "$local_mode" ]; then echo "--local은 --project와 함께 쓴다." >&2; usage
+elif [ -n "$local_mode" ] || [ ${#checks[@]} -gt 0 ]; then echo "--local과 --check는 --project와 함께 쓴다." >&2; usage
 else case "$host" in claude|codex|agy) ;; *) usage ;; esac; fi
 
 H=$(cd "$(dirname "$0")" && pwd -P)
@@ -40,6 +42,12 @@ done
 backup() {   # 기존 파일·폴더를 ~/.agent-harness-backup/<시각>/<홈 기준 경로>로 옮긴다
   rel=${1#"$HOME"/}; b="$HOME/.agent-harness-backup/$ts/$rel"
   mkdir -p "$(dirname "$b")"; mv "$1" "$b"; echo "  백업: $b"
+}
+# 쓸 수 없는 곳이면 아무것도 바꾸기 전에 멈춘다. Claude Code 샌드박스는 .claude 설정과 훅 폴더 쓰기를 막는다(공식 문서: Protected paths).
+can_write() {   # $1 폴더에 파일을 만들 수 있는지 본다
+  had=""; [ -d "$1" ] && had=1
+  if mkdir -p "$1" 2>/dev/null && ( : > "$1/.sstack-write-test" ) 2>/dev/null; then rm -f "$1/.sstack-write-test"; [ -n "$had" ] || rmdir "$1" 2>/dev/null; return 0; fi
+  echo "$1 에 쓸 수 없다. 아무것도 바꾸지 않았다. Claude Code 안에서 실행했다면 샌드박스가 막은 것이므로 이 명령을 샌드박스 밖에서 다시 실행한다." >&2; exit 1
 }
 wincmd() { MSYS2_ARG_CONV_EXCL='*' cmd /c "$@"; }   # Git Bash가 /c·/d 같은 인자를 경로로 바꾸지 않게 한다
 
@@ -58,7 +66,7 @@ link() {
     else wincmd mklink "$(cygpath -w "$dst")" "$(cygpath -w "$src")" >/dev/null; fi \
       || { echo "mklink 실패: $dst (개발자 모드를 켜거나 관리자 권한으로 실행)" >&2; exit 1; }
   else
-    ln -s "$src" "$dst"
+    ln -s "$src" "$dst" || { echo "링크 실패: $dst" >&2; exit 1; }
   fi
   echo "  링크: $dst → $src"
 }
@@ -75,14 +83,14 @@ copy_config() {
   src=$1; dst=$2
   mkdir -p "$(dirname "$dst")"
   if [ ! -e "$dst" ]; then cp "$src" "$dst"; echo "  복사: $dst"; return; fi
-  if cmp -s "$src" "$dst"; then echo "  같음: $dst"; return; fi
-  echo "  다름: $dst (- 지금 파일, + 하네스 기준본)"
+  if cmp -s "$src" "$dst" || { case "$dst" in *.json) [ "$(jq -S . "$src" 2>/dev/null | tr -d '\r')" = "$(jq -S . "$dst" 2>/dev/null | tr -d '\r')" ] ;; *) false ;; esac; }; then echo "  같음: $dst"; return; fi
+  echo "  다름: $dst (- 지금 파일, + 바뀔 내용)"
   diff -u "$dst" "$src" | sed 's/^/    /'
   if [ -n "$yes" ]; then
     backup "$dst"; cp "$src" "$dst"; rm -f "$dst.harness-new"; echo "  덮어씀: $dst"
   else
     cp "$src" "$dst.harness-new"
-    echo "  덮어쓰지 않았다. 지금 파일에서 지킬 값을 하네스 기준본에 옮긴 뒤 --yes로 다시 실행하거나, $dst.harness-new 를 보고 직접 합친다."
+    echo "  아직 쓰지 않았다. 위 내용이 맞으면 --yes로 다시 실행하거나, $dst.harness-new 를 보고 직접 합친다."
   fi
 }
 
@@ -116,6 +124,7 @@ if [ -n "$project" ]; then
   fi
   echo "[repo 적용, 커밋 대상] $root"
   cd "$root" || exit 1
+  can_write .claude/hooks
   fx=""   # 실행 권한을 git에 기록할 파일(Windows는 파일 시스템에 실행 권한이 없다)
   [ -e .sstack ] || { echo "sstack을 적용한 repo다(install.sh --project). 작업 문서(intent/·units/·spec/·plan/)는 이 repo 루트에 두고 커밋한다." > .sstack; echo "  만듦: .sstack (sstack 적용 표시. 커밋해야 worktree에서도 repo 모드로 동작한다)"; }
   if [ -e AGENTS.md ]; then echo "  있음: AGENTS.md (그대로 둔다)"; else cp "$T/AGENTS.md" AGENTS.md; echo "  만듦: AGENTS.md (명령어·주의할 점을 채운다)"; fi
@@ -142,6 +151,17 @@ if [ -n "$project" ]; then
   elif [ "$(tr -d '\r' < .claude/hooks/on-stop.sh)" != "$(tr -d '\r' < "$T/claude/hooks/on-stop.sh")" ]; then cp "$T/claude/hooks/on-stop.sh" .claude/hooks/on-stop.sh; chmod +x .claude/hooks/on-stop.sh; echo "  갱신: .claude/hooks/on-stop.sh (sstack 템플릿과 맞춤)"; fx="$fx .claude/hooks/on-stop.sh"
   else echo "  있음: .claude/hooks/on-stop.sh"; fi
   if [ -e scripts/check.sh ]; then echo "  있음: scripts/check.sh"; else mkdir -p scripts; cp "$T/scripts/check.sh" scripts/check.sh; chmod +x scripts/check.sh; echo "  만듦: scripts/check.sh (checks에 이 repo의 빠른 검사 명령을 적는다)"; fx="$fx scripts/check.sh"; fi
+  # checks가 비어 있으면(주석만 있으면) --check로 채운다. 이미 있으면 건드리지 않는다: 검사를 느슨하게 바꾸는 길이 되지 않게 한다.
+  empty=$(awk '{sub(/\r$/,"")} /^checks=\(/{p=1;next} p&&/^\)/{exit} p&&!/^[[:space:]]*(#|$)/{n++} END{print n?"":"1"}' scripts/check.sh)
+  if [ ${#checks[@]} -gt 0 ]; then
+    if [ -z "$empty" ]; then echo "  건너뜀: --check. scripts/check.sh에 이미 검사 명령이 있다. 바꾸려면 사람이 직접 고친다."
+    elif ! grep -q '^checks=(' scripts/check.sh; then echo "  건너뜀: --check. scripts/check.sh가 sstack 형식(checks 배열)이 아니다."
+    else
+      for c in "${checks[@]}"; do printf "  '%s'\n" "$(printf '%s' "$c" | sed "s/'/'\\\\''/g")"; done > scripts/check.sh.add
+      awk 'FNR==NR{add=add $0 "\n"; next} {sub(/\r$/,"")} /^checks=\(/{print; printf "%s", add; p=1; next} p&&/^\)/{p=0} !p{print}' scripts/check.sh.add scripts/check.sh > scripts/check.sh.new && cat scripts/check.sh.new > scripts/check.sh
+      rm -f scripts/check.sh.add scripts/check.sh.new; empty=""; echo "  채움: scripts/check.sh (검사 명령 ${#checks[@]}개)"
+    fi
+  fi
   while IFS= read -r l; do [ -n "$l" ] && add_lines .gitignore "$l"; done < "$T/gitignore"
   while IFS= read -r l; do [ -n "$l" ] && add_lines .gitattributes "$l"; done < "$T/gitattributes"
   while IFS= read -r l; do [ -n "$l" ] && add_lines .worktreeinclude "$l"; done < "$T/worktreeinclude"
@@ -151,6 +171,7 @@ if [ -n "$project" ]; then
     if rmdir .githooks 2>/dev/null && [ "$(git config --local --get core.hooksPath)" = .githooks ]; then git config --local --unset core.hooksPath; echo "  지움: git 설정 core.hooksPath"; fi
   fi
   if git remote | grep -q . && [ -z "$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)" ]; then echo "  origin/HEAD가 없다: git remote set-head origin -a"; fi
+  [ -z "$empty" ] || echo "  scripts/check.sh가 비어 있어 Stop 훅이 아무것도 검사하지 않는다. 이 repo의 빠른 검사 명령(약 2분 안에 끝나고 DB·Docker 없이 도는 것)을 정해 채운다: ~/agent-harness/install.sh --project --check '<명령>' --check '<명령>'"
   [ -n "$fx" ] && chx="git update-index --chmod=+x$fx; "
   echo "  만든 파일을 확인하고 커밋한다: git add -A; ${chx:-}git commit -m \"Add sstack project files\""
   echo "완료."; exit 0
@@ -166,6 +187,7 @@ if [ -n "$win" ]; then
 fi
 
 echo "[$host] 설치 (하네스: $H)"
+case "$host" in claude) can_write "$HOME/.claude/hooks" ;; codex) can_write "$HOME/.codex/hooks" ;; agy) can_write "$HOME/.gemini" ;; esac
 case "$host" in
   claude)
     link "$H/core/AGENTS.md" "$HOME/.claude/CLAUDE.md"
@@ -185,7 +207,32 @@ case "$host" in
       .hooks.PostToolUse[0].hooks[].command |= sub("^python3 "; $py + " ")
       | .permissions.additionalDirectories = [$sd]
     ' "$H/hosts/claude/settings.json" > "$tmp"
-    copy_config "$tmp" "$HOME/.claude/settings.json"; rm -f "$tmp"
+    # 이미 설정이 있으면 sstack이 맡은 항목만 합친다. 목록은 빠진 것만 더하고, 값은 없을 때만 넣고, 훅은 sstack 것만 새것으로 바꾼다.
+    cur="$HOME/.claude/settings.json"
+    if [ -e "$cur" ]; then
+      m=$(mktemp)
+      if jq --slurpfile t "$tmp" '
+        def uni($a; $b): reduce ($b // [])[] as $x (($a // []); if index([$x]) then . else . + [$x] end);
+        def ours: any(.hooks[]?.command // ""; test("[.]claude.hooks.(session-start[.]sh|pre-compact[.]sh|check-skill[.]py)"));
+        $t[0] as $n | . as $c
+        | .permissions.deny = uni($c.permissions.deny; $n.permissions.deny)
+        | .permissions.additionalDirectories = uni($c.permissions.additionalDirectories; $n.permissions.additionalDirectories)
+        | .sandbox.filesystem.allowWrite = uni($c.sandbox.filesystem.allowWrite; $n.sandbox.filesystem.allowWrite)
+        | (if $c.permissions.defaultMode == null then .permissions.defaultMode = $n.permissions.defaultMode else . end)
+        | (if $c.sandbox.enabled == null then .sandbox.enabled = $n.sandbox.enabled else . end)
+        | (if $c.showClearContextOnPlanAccept == null then .showClearContextOnPlanAccept = $n.showClearContextOnPlanAccept else . end)
+        | reduce ((($c.hooks // {}) + $n.hooks) | keys_unsorted[]) as $e (.;
+            ($c.hooks[$e] // []) as $old | ($n.hooks[$e] // []) as $new
+            | if [$old[] | select(ours)] == $new then . else .hooks[$e] = ([$old[] | select(ours | not)] + $new) end
+            | if .hooks[$e] == [] then del(.hooks[$e]) else . end)
+      ' "$cur" > "$m" 2>/dev/null; then
+        cat "$m" > "$tmp"
+        jq -r --slurpfile n "$H/hosts/claude/settings.json" '$n[0] as $n | [["permissions.defaultMode", .permissions.defaultMode, $n.permissions.defaultMode], ["sandbox.enabled", .sandbox.enabled, $n.sandbox.enabled]][] | select(.[1] != null and .[1] != .[2]) | "  유지: \(.[0]) = \(.[1]) (sstack 기본값은 \(.[2]))"' "$cur" | tr -d '\r'
+        jq -e '.autoCompactWindow != null' "$cur" >/dev/null 2>&1 && echo "  유지: autoCompactWindow (sstack은 이제 이 값을 두지 않고 Claude Code 기본값을 쓴다. 필요 없으면 지운다)"
+      else echo "  주의: $cur 를 JSON으로 읽지 못해 합치지 못했다. 아래는 sstack 기준본과의 차이다." >&2; fi
+      rm -f "$m"
+    fi
+    copy_config "$tmp" "$cur"; rm -f "$tmp"
     ;;
   codex)
     link "$H/core/AGENTS.md" "$HOME/.codex/AGENTS.md"

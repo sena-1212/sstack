@@ -1,6 +1,6 @@
 ---
 name: check-spec
-description: 구현이 끝난 작업(여러 PR로 나눈 기능이면 이번 단위)을 spec의 요구와 완료 기준에 대조하고, 실행한 명령과 결과를 근거로 붙여 보고한다. spec이 있는 작업의 구현 완료를 보고하기 전, PR을 열기 전에 쓴다.
+description: 구현이 끝난 작업(여러 PR로 나눈 기능이면 이번 단위)을 spec의 요구와 완료 기준에 대조하고, 실행한 명령과 결과를 근거로 붙여 보고한다. 작업 문서가 있는 작업의 구현 완료를 보고하기 전, PR을 열기 전에 쓴다.
 context: fork
 background: false
 ---
@@ -11,7 +11,7 @@ background: false
 
 ## 준비
 - 작업 이름은 `bash ~/agent-harness/core/scripts/work-docs.sh --name`, 작업 문서 폴더는 `bash ~/agent-harness/core/scripts/work-docs.sh`의 출력이다.
-- `spec/<작업 이름>.md`를 읽는다. 없으면 없다고 보고하고 끝낸다. `plan/<작업 이름>.md`가 있으면 `## 작업 순서`와 `## 결정·메모`를 읽는다. spec 첫 줄에 상위 intent·units 경로가 있으면 그 파일도 읽는다.
+- `spec/<작업 이름>.md`를 읽는다. 없으면 `plan/<작업 이름>.md`의 `## 완료 기준`을 기준으로 삼고, 그것도 없으면 기준 문서가 없다고 보고하고 끝낸다. `plan/<작업 이름>.md`가 있으면 `## 작업 순서`와 `## 결정·메모`를 읽는다. spec 첫 줄에 상위 intent·units 경로가 있으면 그 파일도 읽는다.
 - 바뀐 내용은 기본 브랜치(`git symbolic-ref --short refs/remotes/origin/HEAD`에서 `origin/`을 뗀 것, 없으면 `main`)와의 merge-base부터 본 diff와 `git status --short`의 커밋하지 않은 변경이다.
 
 ## 확인할 것
