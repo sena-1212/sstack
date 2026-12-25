@@ -1,16 +1,16 @@
 # sstack
 
-코딩 에이전트가 작업 의도를 잃지 않고, 깨끗한 컨텍스트로 일하며, 사람이 덜 끼어들어도 되게 하는 얇은 개인 하네스다. Claude Code, Codex CLI, Antigravity CLI(`agy`)에서 쓰며 macOS와 Windows(Git Bash)를 지원한다.
+코딩 에이전트가 작업 의도를 잃지 않고, 깨끗한 컨텍스트로 일하며, 사람이 덜 끼어들어도 되게 하는 얇은 개인 하네스다. Claude Code, Codex CLI, Antigravity CLI(`agy`)에서 쓰며 macOS, Linux(WSL2 포함), Windows(Git Bash)를 지원한다.
 
-skill 5개, Claude Code 훅 3종(`SessionStart`, `PreCompact`, `PostToolUse`), 공통 지침(`core/AGENTS.md`), 도구별 설정, 설치 스크립트로 이루어진다. 설계와 근거는 [`docs/DESIGN.md`](docs/DESIGN.md)(이하 구성안)에 있다.
+skill 5개, Claude Code 훅 2종(`SessionStart`, `PreCompact`), 공통 지침(`core/AGENTS.md`), 도구별 설정, 설치 스크립트로 이루어진다. 설계와 근거는 [`docs/DESIGN.md`](docs/DESIGN.md)(이하 구성안)에 있다.
 
 ## Workflow
 
 1. **브랜치.** 작업용 브랜치에서 시작한다. 동시에 여러 작업을 할 때만 `claude -w <이름>`으로 worktree를 나눈다.
 2. **정의.** `spec`이 질문으로 요구를 좁혀 spec(문제, 요구, 완료 기준, 검증 방법)을 쓰고 승인받는다. PR 하나에 들어가지 않는 기능이면 PR 단위 목록을 담은 intent 하나를 먼저 승인받고, 단위마다 브랜치·spec·PR을 하나씩 둔다.
-3. **구현.** `/clear` 뒤 "구현해 줘"라고 하면 된다. SessionStart 훅이 작업 문서 경로를 넣고, Claude가 `plan/<이름>.md`에 정한 것과 확인한 결과를 적으면서 구현한다. plan은 따로 승인하지 않는다. 데이터 마이그레이션, 인증, 결제처럼 되돌리기 어려운 작업만 plan mode로 먼저 승인한다. 멈추기 전에는 Stop 훅이 `scripts/check.sh`를 돌린다.
-4. **확인.** `check-spec`이 새 컨텍스트에서 구현을 spec과 대조해 근거와 함께 보고한다. 구현하면서 남긴 실행 기록을 쓰고, 기록이 없는 기준만 직접 실행한다.
-5. **제출.** `/ship`(Claude Code) 또는 `gh pr create`로 PR을 연다. merge는 사람이 한다.
+3. **구현.** `/clear` 뒤 "구현해 줘"라고 하면 된다. SessionStart 훅이 작업 문서 경로를 넣고, Claude가 `plan/<이름>.md`에 정한 것과 확인한 결과를 적으면서 구현한다. plan은 따로 승인하지 않는다. 데이터 마이그레이션, 인증, 결제처럼 되돌리기 어려운 작업만 plan을 먼저 보여 주고 승인받는다. 멈추기 전에는 Stop 훅이 `scripts/check.sh`를 돌린다.
+4. **확인.** `check-spec`이 새 컨텍스트에서 구현을 spec과 대조해 근거와 함께 보고한다. 구현하면서 남긴 실행 기록을 쓰고, 기록이 없는 기준만 직접 실행한다. 버그는 `/code-review`(Claude Code)로 따로 본다. `/ship`으로 제출하면 이 리뷰가 들어 있다.
+5. **제출.** `/ship`(Claude Code) 또는 `gh pr create`로 PR을 연다. merge는 사람이나 repo의 자동 merge 규칙이 하고, 작업한 Claude는 하지 않는다(deny).
 
 작업 문서(intent·spec·plan)는 repo 루트나 repo 밖 `~/.sstack/projects/<repo 키>/`에 있다(Apply to a project). repo에 있으면 커밋하고, repo 밖이면 저장만 한다. 지금 작업 이름은 `work-docs.sh --name`이 정한다: 브랜치 이름에서 `worktree-`를 떼고 `/`를 `-`로 바꾼 것이고, 브랜치 이름과 다르게 쓰려면 `work-docs.sh --set-name <이름>`으로 연결한다(연결은 브랜치마다 git 설정에 저장되고 커밋되지 않는다). compaction이나 `/clear` 뒤에는 SessionStart 훅이 있는 문서의 경로, 목표 한 줄, plan 진행과 다음 항목, 단위 진행을 넣는다.
 
@@ -28,11 +28,9 @@ skill 5개, Claude Code 훅 3종(`SessionStart`, `PreCompact`, `PostToolUse`), �
 
 | Hook | What it does |
 |---|---|
-| `SessionStart` (`startup`) | 모델이 바뀌었거나 마지막 점검 뒤 30일이 지났으면 점검 시점을 알린다. |
-| `SessionStart` (`compact`, `clear`) | 점검 시점이면 에이전트에게 점검 완료 기록 방법을 다시 넣는다. |
+| `SessionStart` (`startup`) | 처음 쓰는 모델이면 예전 모델용 지침을 점검하라고 한 번 알린다. |
 | `SessionStart` (`compact`, `clear`) | 지금 작업의 문서 경로, 목표 한 줄, plan 진행과 체크되지 않은 첫 항목, 단위 진행, 최근 커밋을 넣는다. |
-| `PreCompact` | compaction 요약에 남길 항목을 지정한다. |
-| `PostToolUse` (`**/SKILL.md`) | SKILL.md를 고치면 형식과 분량을 검사한다. |
+| `PreCompact` | 교정한 내용, 금지 사항, 해결하지 못한 에러를 요약에 원문으로 남기게 한다. |
 
 Codex에는 `SessionStart`(`compact`)만 걸고, Antigravity에는 훅을 걸지 않는다.
 
@@ -56,9 +54,9 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 
 ## Requirements
 
-- 공통: `git`, `jq`, Python과 PyYAML(`python -m pip install pyyaml`)
+- 공통: `git`, `jq`. sstack의 skill을 고칠 때만 Python과 PyYAML(`python -m pip install pyyaml`)이 필요하다(커밋할 때 `SKILL.md`를 검사).
 - Windows
-  - Git for Windows. 훅은 Git Bash로 실행된다. 에이전트가 sstack 스크립트를 부를 때도 공통 지침에 따라 Git Bash를 쓴다(PowerShell 도구나 Codex에서 불러도). 그래서 터미널은 PowerShell을 써도 되고, `install.sh --project` 같은 명령은 에이전트에게 맡겨도 된다. 직접 실행할 때만 Git Bash 창에서 실행한다.
+  - Git for Windows. 훅은 Git Bash로 실행된다. 에이전트가 sstack 스크립트를 부를 때도 공통 지침에 따라 Git Bash를 쓴다(Codex처럼 PowerShell에서 명령을 실행하는 도구에서도). sstack의 `Bash(...)` deny 규칙이 있으면 Claude Code는 PowerShell 도구를 끈다. `CLAUDE_CODE_USE_POWERSHELL_TOOL=1`로 다시 켤 수 있지만, 그 도구에는 `Bash(...)` deny가 적용되지 않는다. 그래서 터미널은 PowerShell을 써도 되고, `install.sh --project` 같은 명령은 에이전트에게 맡겨도 된다. 직접 실행할 때만 Git Bash 창에서 실행한다.
   - jq는 Git for Windows에 없다: `winget install jqlang.jq`
   - Python: `winget install 9NQ7512CXL7T -e`(Python install manager). 명령은 `python`을 쓴다.
   - symlink를 위해 개발자 모드를 켠다(설정 > 시스템 > 고급 > For developers).
@@ -84,9 +82,25 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 - `scripts/check.sh`의 `checks`에 그 repo의 빠른 검사 명령을 적는다. 바뀐 것이 있으면 Stop 훅이 Claude가 멈추기 전에 이 파일을 실행해, 실패하면 되돌려 보낸다(세 번 되돌린 뒤에도 실패하면 멈추게 둔다). 훅은 샌드박스 밖에서 돌므로 이 컴퓨터에서 직접 돌려도 되는 명령만 적는다. 끄려면 `SSTACK_STOP_CHECK=0`을 둔다.
 - `scripts/check.sh`가 비어 있으면 `install.sh --project --check '<명령>'`으로 채운다(여러 번 쓸 수 있다). Claude에게 "이 repo의 빠른 검사 명령을 정해서 채워줘"라고 맡겨도 된다. 한 번 채운 뒤에는 Claude가 고치지 못하고 사람이 직접 고친다.
 - `--project`로 만든 파일은 확인한 뒤 직접 커밋한다.
-- sstack을 업데이트한 뒤 `--project`를 다시 실행하면 sstack이 관리하는 부분만 최신으로 맞춘다. `.claude/settings.json`에는 템플릿의 deny와 훅 중 빠진 것만 더하고 직접 넣은 항목은 그대로 둔다. `.claude/hooks/on-stop.sh`는 템플릿으로 덮어쓰고, 예전 버전이 넣은 `.githooks/commit-msg`는 지운다. 예전 방식의 `units/<기능>.md`는 `intent/<기능>.md`의 `## 단위`로 옮기고 spec과 plan에 적힌 경로도 고친다. `units/`를 고치는 중인 브랜치가 있으면 먼저 merge한 뒤 실행한다. `AGENTS.md`, `CLAUDE.md`, `scripts/check.sh`는 건드리지 않는다. 바뀐 파일이 있으면 그 repo에 커밋한다.
+- sstack을 업데이트한 뒤 `--project`를 다시 실행하면 sstack이 관리하는 부분만 최신으로 맞춘다. `.claude/settings.json`에는 템플릿의 deny와 훅 중 빠진 것만 더하고 직접 넣은 항목은 그대로 둔다. `.claude/hooks/on-stop.sh`는 템플릿으로 덮어쓰고, 예전 버전이 넣은 `.githooks/commit-msg`는 지운다. `AGENTS.md`, `CLAUDE.md`, `scripts/check.sh`는 건드리지 않는다. 바뀐 파일이 있으면 그 repo에 커밋한다.
 - repo 키는 origin URL(없으면 공유 `.git` 폴더 경로)로 만든다. 같은 repo의 모든 worktree가 같은 작업 문서 폴더를 쓴다.
 - 기본 브랜치가 `main`이 아니면 `git remote set-head origin -a`로 `origin/HEAD`를 맞춘다.
+
+## Verify skill
+
+앱을 실제로 띄워 확인하는 방법을 repo의 `.claude/skills/verify/SKILL.md`에 적어 두면, Claude Code가 Claude에게 커밋하기 직전에 그 skill을 실행하라고 지시한다(문서나 테스트만 바꾼 커밋은 빼고). 강제는 아니라서 건너뛸 수 있고, 파일을 만든 다음 세션부터 적용된다.
+
+1. 바꾼 것이 있을 때 그 repo의 Claude Code에서 `/verify`를 실행한다. 앱을 띄우는 방법이 아직 기록돼 있지 않으면, 성공한 방법을 이 파일에 적는다.
+2. 파일을 보고, 바꾼 기능을 깨 보는 방법(이상하거나 큰 입력, 중간에 끊기, 같은 동작 두 번)을 한두 줄 더한 뒤 커밋한다. 커밋마다 돌 수 있으므로 몇 분 안에 끝나게 한다.
+
+앱이 여러 개여도 repo 루트의 파일 하나에 앱별로 적는다. 하위 폴더의 skill은 세션을 시작할 때 로드되지 않아 커밋 직전 지시에 들어가지 않는다. `/verify`가 하위 폴더에 기록했으면 루트로 옮긴다. `scripts/check.sh`는 린트·타입 검사처럼 빠른 것을, verify는 앱의 동작을 본다.
+
+## Long runs
+
+오래 걸리는 일을 맡길 때는 두 가지를 준비한다.
+
+- **끝난 상태:** `/goal`에 끝난 상태, 그것을 보여 줄 출력, 멈출 한도를 적는다. 예: `/goal spec의 완료 기준이 모두 통과한 출력이 있고 PR이 열렸다. 막히면 무엇이 막는지 보고하고 멈춘다. 20턴이 넘으면 멈춘다`
+- **main 보호:** deny 규칙은 명령 글자만 본다. GitHub에서 main에 PR과 CI 통과를 필수로 하고 관리자에게도 적용한다.
 
 ## Works with
 
@@ -97,14 +111,12 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 | 터미널의 Claude Code, herdr | 전부 | herdr가 `~/.claude/settings.json`에 넣은 훅은 설치할 때 그대로 둔다. |
 | Paseo, T3 Code | 지침, skill, 훅, deny | 권한 모드는 앱에서 고른 것이 쓰인다. 훅 알림이 화면에 안 보일 수 있어 Claude가 답에서 전한다. T3 Code에서 `CLAUDE_CONFIG_DIR`를 따로 둔 계정에는 적용되지 않는다. |
 
-## Harness audit
+## Upkeep
 
-1. 처음 Claude Code를 열면 SessionStart 훅이 오늘 날짜와 지금 모델을 기준으로 기록한다. 알림은 뜨지 않는다.
-2. 그 뒤 모델이 바뀌었거나 마지막 점검 뒤 30일이 지나면 무엇이 바뀌었는지와 할 일을 알린다. 기록하지 않으면 1일, 2일 뒤, 그 뒤로는 7일마다 다시 알린다.
-3. 같은 때 작업하는 repo마다, 그 repo에서 연 Claude에게 "최근 merge된 PR 50개의 리뷰 댓글과 revert에서 두 번 이상 나온 문제를 찾아 테스트, 린트 규칙, 안 되면 REVIEW.md 한 줄을 제안해 줘"라고 맡긴다. `gh`가 필요해 로컬에서 한다. `retro`는 세션 하나만 보므로 여러 PR에 걸쳐 반복되는 버그는 여기서 잡는다.
-4. 점검을 마치면 Claude에게 "하네스 점검 끝났어"라고 말한다. Claude가 `core/scripts/audit-done.sh`로 날짜와 모델을 기록한다.
-
-점검 방법은 구성안 4-1절에 있다. 기록은 `~/agent-harness/.state/`에 있고 git에 넣지 않는다(컴퓨터마다 다름). 수정은 `retro` 제안 중 승인한 것만 적용하고 `HARNESS_CHANGELOG.md`에 한 줄 남긴다.
+- **모델이 바뀌었을 때:** 처음 쓰는 모델로 Claude Code를 열면 SessionStart 훅이 한 번 알린다. `/doctor prompt-audit`을 돌려 예전 모델에 맞춘 지침을 찾는다.
+- **정기 작업:** `/schedule`로 매주 맡길 수 있다. 클라우드에서 돌아 `~/.claude`의 sstack 지침과 훅은 적용되지 않으므로 main 브랜치 보호를 먼저 켠다. 이런 것이 잘 맞는다: 쓰지 않는 코드 지우기, 가끔 실패하는 테스트의 원인 고치기, 문서를 코드와 맞추기, CI 시간 줄이기.
+- **반복되는 버그:** 가끔 그 repo에서 "최근 merge된 PR 50개의 리뷰 댓글과 revert에서 두 번 이상 나온 문제를 찾아 테스트, 린트 규칙, 안 되면 REVIEW.md 한 줄을 제안해 줘"라고 맡긴다. `gh`가 필요해 로컬에서 한다.
+- **하네스 고치기:** `/retro` 제안 중 승인한 것만 적용하고 `HARNESS_CHANGELOG.md`에 한 줄 남긴다. 언제 무엇을 하는지는 구성안 4-1절에 있다.
 
 ## Repo layout
 
@@ -112,19 +124,18 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 core/AGENTS.md                공통 작업 습관
 core/skills/<이름>/           SKILL.md, evals/(케이스, scaffold)
 core/hooks/                   session-start.sh, pre-compact.sh
-core/scripts/                 check-skill.py, run-skill-eval.sh, work-docs.sh, audit-done.sh
+core/scripts/                 check-skill.py, run-skill-eval.sh, work-docs.sh
 core/templates/project/       install.sh --project가 repo에 만드는 파일
 hosts/claude, hosts/codex/    도구별 설정 (agy는 core를 연결만 함)
 install.sh                    --host: 컴퓨터 설치, --project [--local]: repo 적용
 .githooks/pre-commit          커밋되는 SKILL.md 검사
-.github/workflows/            skill-eval.yml, os-smoke.yml
+.github/workflows/            os-smoke.yml
 tests/smoke.sh                install.sh·훅·git 훅 스모크 테스트 (os-smoke.yml이 실행, 로컬: bash tests/smoke.sh)
-harness-evals/                하네스 평가 기록
 docs/DESIGN.md                구성안 (규칙과 근거)
 docs/SOURCES.md               구성안의 출처 목록
 ```
 
 ## Checks
 
-- **skill eval:** `bash core/scripts/run-skill-eval.sh core/skills/<이름>`. 임시 git 저장소에서 skill이 있을 때와 없을 때 `claude -p`를 한 번씩 실행하고 `eval-results/<skill>/summary.md`에 남긴다. 판정은 사람이 한다. CI(`skill-eval.yml`)는 저장소 변수 `SKILL_EVAL_ENABLED`로 켜며, PR에서는 바뀐 skill을, 매주 월요일에는 모든 skill을 돌린다.
+- **skill eval:** `bash core/scripts/run-skill-eval.sh core/skills/<이름>`. 임시 git 저장소에서 skill이 있을 때와 없을 때 `claude -p`를 한 번씩 실행하고 `eval-results/<skill>/summary.md`에 남긴다. 판정은 사람이 한다. 같은 이름의 skill이 `~/.claude/skills`에 설치돼 있으면 "없을 때"에도 그 skill이 쓰이므로, 비교하려면 설치하지 않은 환경에서 돌린다.
 - **OS 확인:** `os-smoke.yml`이 push마다 Windows·macOS에서 `tests/smoke.sh`로 `install.sh`, 훅, git 훅을 실행한다. 같은 테스트를 로컬에서 `bash tests/smoke.sh`로 돌릴 수 있다(진짜 HOME은 건드리지 않음). Actions에서 `with_claude`를 체크해 수동 실행하면 Claude Code를 실제로 띄워 훅 호출을 확인한다(시크릿 `CLAUDE_CODE_OAUTH_TOKEN` 필요, 구독 사용량을 씀).

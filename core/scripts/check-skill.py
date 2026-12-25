@@ -9,10 +9,7 @@
 
 사용:
   check-skill.py <SKILL.md 또는 skill 폴더> ...   실패가 있으면 종료 코드 1 (git pre-commit)
-  check-skill.py --hook                           PostToolUse 입력(stdin JSON)의 파일이 SKILL.md일 때만 검사,
-                                                  실패가 있으면 stderr와 종료 코드 2 (Claude에게 보임)
 """
-import json
 import re
 import sys
 from pathlib import Path
@@ -92,18 +89,6 @@ def main():
             stream.reconfigure(encoding="utf-8")
         except (AttributeError, ValueError):
             pass
-    if sys.argv[1:] == ["--hook"]:
-        try:
-            data = json.load(sys.stdin)
-        except json.JSONDecodeError:
-            sys.exit(0)
-        fp = (data.get("tool_input") or {}).get("file_path") or ""
-        if not fp.endswith("SKILL.md"):
-            sys.exit(0)
-        failed, out = report([Path(fp)])
-        if out:
-            print("\n".join(out), file=sys.stderr)
-        sys.exit(2 if out else 0)  # 경고도 Claude에게 보이도록 2. PostToolUse는 이미 실행된 편집을 되돌리지 않는다
     failed, out = report(targets_from_args(sys.argv[1:]))
     if out:
         print("\n".join(out), file=sys.stderr)

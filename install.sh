@@ -109,36 +109,6 @@ add_lines() {   # $1 파일에 나머지 인자 줄 중 없는 줄만 더한다(
     echo "$l" >> "$f"; echo "  추가: $f ← $l"
   done
 }
-# 예전에는 단위 표를 units/<기능>.md에 따로 뒀다. intent/<기능>.md의 '## 단위'로 옮기고, 작업 문서(intent·spec·plan)에 적힌 경로도 고친다.
-# intent가 없거나 이미 '## 단위'가 있으면 어느 내용이 맞는지 알 수 없으므로 건드리지 않고 알린다.
-# Git Bash의 grep·sed·awk는 입력의 CR을 지울 수 있어, CR이 있는지는 tr로 보고 처리한 뒤 다시 붙인다(원래 줄바꿈 유지).
-has_cr() { [ "$(tr -dc '\r' < "$1" | wc -c)" -gt 0 ]; }
-eol() { awk -v cr="$1" '{printf "%s%s\n", $0, (cr?"\r":"")}'; }
-move_units() {   # $1 = 작업 문서 폴더
-  [ -d "$1/units" ] || return 0
-  ( cd "$1" || exit 1; t=$(mktemp)
-    for u in units/*.md; do
-      [ -f "$u" ] || continue
-      n=$(basename "$u" .md); i="intent/$n.md"
-      if [ ! -f "$i" ]; then echo "  그대로 둠: $u ($i 가 없다. 직접 옮긴다)"; continue; fi
-      if tr -d '\r' < "$i" | grep -q '^## 단위'; then echo "  그대로 둠: $u ($i 에 이미 '## 단위'가 있다. 비교해서 하나로 합친다)"; continue; fi
-      cr=""; has_cr "$i" && cr=1
-      { tr -d '\r' < "$i"; [ -z "$(tail -c1 "$i")" ] || echo; printf '\n## 단위\n'
-        # 제목 줄과 앞쪽 빈 줄은 빼고, 섹션이 끊기지 않게 '## ' 제목은 한 단계 내린다
-        tr -d '\r' < "$u" | awk 'NR==1&&/^# /{next} !s&&!NF{next} {s=1; if(/^##/)$0="#" $0; print}'
-      } | eol "$cr" > "$t" && [ -s "$t" ] && cat "$t" > "$i" || { echo "  실패: $u 를 옮기지 못했다" >&2; continue; }
-      rm -f "$u"; c=0
-      e=$(printf '%s' "$n" | sed 's/[][\.*^$+?(){}|/]/\\&/g')
-      for s in intent/*.md spec/*.md plan/*.md; do   # '상위:' 줄에서는 units 경로를 빼고, 나머지는 intent 경로로 바꾼다
-        [ -f "$s" ] && grep -qF "units/$n.md" "$s" || continue
-        cr=""; has_cr "$s" && cr=1
-        tr -d '\r' < "$s" | sed -E "/^상위:/{s/, *\`?units\/$e\.md\`?//;s/\`?units\/$e\.md\`?, *//;};s/(^|[^[:alnum:]_-])units\/$e\.md/\1intent\/$e.md/g" | eol "$cr" > "$t" && cat "$t" > "$s" && c=$((c+1))
-      done
-      echo "  옮김: $u → $i 의 '## 단위' (작업 문서 ${c}개의 경로 고침)"
-      o=$(git grep -lF "units/$n.md" 2>/dev/null | paste -sd' ' -); [ -z "$o" ] || echo "  확인: $u 를 적은 파일이 더 있다: $o"
-    done
-    rm -f "$t"; rmdir units 2>/dev/null; exit 0 )
-}
 if [ -n "$project" ]; then
   root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "git repo 안에서 실행한다." >&2; exit 1; }
   T="$H/core/templates/project"
@@ -147,7 +117,6 @@ if [ -n "$project" ]; then
     base=$(bash "$H/core/scripts/work-docs.sh" --local-path "$root") || exit 1
     echo "[repo 적용, 커밋 없음] $root"
     mkdir -p "$base/intent" "$base/spec" "$base/plan" && echo "  작업 문서 폴더: $base"
-    move_units "$base"
     excl="$(cd "$root" && cd "$(git rev-parse --git-common-dir)" && pwd -P)/info/exclude"
     add_lines "$excl" ".claude/worktrees/"
     echo "  repo에 만든 파일이 없다. 작업 규칙은 사용자 지침(~/.claude/CLAUDE.md, ~/.codex/AGENTS.md)에 있다."
@@ -201,9 +170,10 @@ if [ -n "$project" ]; then
     rm -f .githooks/commit-msg && echo "  지움: .githooks/commit-msg (더 쓰지 않는 sstack 훅)"
     if rmdir .githooks 2>/dev/null && [ "$(git config --local --get core.hooksPath)" = .githooks ]; then git config --local --unset core.hooksPath; echo "  지움: git 설정 core.hooksPath"; fi
   fi
-  move_units .
   if git remote | grep -q . && [ -z "$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)" ]; then echo "  origin/HEAD가 없다: git remote set-head origin -a"; fi
   [ -z "$empty" ] || echo "  scripts/check.sh가 비어 있어 Stop 훅이 아무것도 검사하지 않는다. 이 repo의 빠른 검사 명령(약 2분 안에 끝나고 DB·Docker 없이 도는 것)을 정해 채운다: ~/agent-harness/install.sh --project --check '<명령>' --check '<명령>'"
+  # repo의 verify skill: Claude Code가 커밋 직전에 실행하라고 지시한다(공식 문서 Skills). 하위 폴더에 있는 것은 그 지시에 들어가지 않는다. 앱마다 띄우는 방법이 달라 빈 틀을 만들지 않고 알리기만 한다.
+  if [ ! -e .claude/skills/verify/SKILL.md ]; then echo "  repo 루트에 verify skill이 없다. 앱을 실제로 띄워 확인하는 방법을 적어 두면 Claude가 커밋 직전에 실행하라는 지시를 받는다. 만드는 방법: ~/agent-harness/README.md의 'Verify skill'"; fi
   [ -n "$fx" ] && chx="git update-index --chmod=+x$fx; "
   echo "  만든 파일을 확인하고 커밋한다: git add -A; ${chx:-}git commit -m \"Add sstack project files\""
   echo "완료."; exit 0
@@ -227,18 +197,10 @@ case "$host" in
     for r in "$H"/hosts/claude/rules/*.md; do [ -e "$r" ] && link "$r" "$HOME/.claude/rules/$(basename "$r")"; done
     link "$H/core/hooks/session-start.sh" "$HOME/.claude/hooks/session-start.sh"
     link "$H/core/hooks/pre-compact.sh"   "$HOME/.claude/hooks/pre-compact.sh"
-    link "$H/core/scripts/check-skill.py" "$HOME/.claude/hooks/check-skill.py"
-    # OS·Python에 맞춘 settings.json을 만든 뒤 복사한다.
-    py=""
-    for c in python3 python; do "$c" -c 'import yaml' >/dev/null 2>&1 && { py=$c; break; }; done
-    [ -n "$py" ] || echo "주의: PyYAML이 있는 Python을 찾지 못했다. skill 검사 훅이 동작하지 않는다 (python -m pip install pyyaml)." >&2
     # --local repo의 작업 문서 폴더(~/.sstack)를 작업 폴더 밖 접근 허용 목록에 둔다. 경로는 이 컴퓨터의 절대 경로로 적는다.
     mkdir -p "$HOME/.sstack/projects"; sd="$HOME/.sstack"; [ -n "$win" ] && sd=$(cygpath -m "$sd")
     tmp=$(mktemp)
-    jq --arg py "${py:-python3}" --arg sd "$sd" '
-      .hooks.PostToolUse[0].hooks[].command |= sub("^python3 "; $py + " ")
-      | .permissions.additionalDirectories = [$sd]
-    ' "$H/hosts/claude/settings.json" > "$tmp"
+    jq --arg sd "$sd" '.permissions.additionalDirectories = [$sd]' "$H/hosts/claude/settings.json" > "$tmp"
     # 이미 설정이 있으면 sstack이 맡은 항목만 합친다. 목록은 빠진 것만 더하고, 값은 없을 때만 넣고, 훅은 sstack 것만 새것으로 바꾼다.
     cur="$HOME/.claude/settings.json"
     if [ -e "$cur" ]; then
@@ -249,7 +211,7 @@ case "$host" in
         $t[0] as $n | . as $c
         | .permissions.deny = uni($c.permissions.deny; $n.permissions.deny)
         | .permissions.additionalDirectories = uni($c.permissions.additionalDirectories; $n.permissions.additionalDirectories)
-        | .sandbox.filesystem.allowWrite = uni($c.sandbox.filesystem.allowWrite; $n.sandbox.filesystem.allowWrite)
+        | .sandbox.filesystem.allowWrite = (uni($c.sandbox.filesystem.allowWrite; $n.sandbox.filesystem.allowWrite) - ["~/agent-harness/.state"])   # 예전 버전이 넣은 값
         | (if $c.permissions.defaultMode == null then .permissions.defaultMode = $n.permissions.defaultMode else . end)
         | (if $c.sandbox.enabled == null then .sandbox.enabled = $n.sandbox.enabled else . end)
         | (if $c.showClearContextOnPlanAccept == null then .showClearContextOnPlanAccept = $n.showClearContextOnPlanAccept else . end)
@@ -265,6 +227,8 @@ case "$host" in
       rm -f "$m"
     fi
     copy_config "$tmp" "$cur"; rm -f "$tmp"
+    # 예전 버전이 건 skill 검사 훅의 링크. 설정이 더 부르지 않을 때만 지운다.
+    old="$HOME/.claude/hooks/check-skill.py"; if [ -L "$old" ] && ! grep -q 'check-skill[.]py' "$cur"; then rm -f "$old" && echo "  지움: $old (더 쓰지 않는 훅)"; fi
     ;;
   codex)
     link "$H/core/AGENTS.md" "$HOME/.codex/AGENTS.md"
@@ -281,5 +245,4 @@ case "$host" in
 esac
 
 git -C "$H" config core.hooksPath .githooks && echo "  하네스 저장소 git 훅: .githooks"
-mkdir -p "$H/.state"   # 점검 상태 폴더. Linux 샌드박스의 allowWrite는 있는 경로에만 적용된다
 echo "완료."

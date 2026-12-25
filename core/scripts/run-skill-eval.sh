@@ -4,7 +4,7 @@
 # 그 폴더에서 claude -p를 skill이 있을 때(with)와 없을 때(without) 한 번씩 실행한다.
 # Windows Git Bash는 /로 시작하는 인자("/handoff")를 경로로 바꾸므로 claude -p 호출에서 변환을 끈다.
 # 결과: eval-results/<skill>/<id>/<with|without>/ (result.json, final.txt, git-state.txt) 와 eval-results/<skill>/summary.md
-# 주의: 로컬에서 돌리면 ~/.claude/skills 에 설치된 skill도 로드되므로 without 비교는 깨끗한 환경(CI)에서만 의미가 있다.
+# 주의: 로컬에서 돌리면 ~/.claude/skills 에 설치된 skill도 로드되므로 without 비교는 그 skill을 설치하지 않은 환경에서만 의미가 있다.
 set -u
 out_root=${EVAL_OUT:-eval-results}; turns=${EVAL_MAX_TURNS:-30}
 command -v claude >/dev/null || { echo "claude CLI가 필요하다." >&2; exit 1; }
