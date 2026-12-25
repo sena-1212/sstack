@@ -205,7 +205,7 @@ if [ -n "$project" ]; then
   if git remote | grep -q . && [ -z "$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)" ]; then echo "  origin/HEAD가 없다: git remote set-head origin -a"; fi
   [ -z "$empty" ] || echo "  scripts/check.sh가 비어 있어 Stop 훅이 아무것도 검사하지 않는다. 이 repo의 빠른 검사 명령(약 2분 안에 끝나고 DB·Docker 없이 도는 것)을 정해 채운다: ~/agent-harness/install.sh --project --check '<명령>' --check '<명령>'"
   # repo의 verify skill: Claude Code가 커밋하기 전에 실행하게 되어 있다(공식 문서 Skills). 앱마다 띄우는 방법이 달라 빈 틀을 만들지 않고 알리기만 한다.
-  if [ ! -e .claude/skills/verify/SKILL.md ] && [ -z "$(git ls-files -- '*/.claude/skills/verify/SKILL.md')" ]; then echo "  verify skill이 없다. 앱을 실제로 띄워 확인하는 방법을 적어 두면 Claude가 커밋 전에 스스로 확인한다. 맡길 문구는 ~/agent-harness/README.md의 'Verify skill'에 있다."; fi
+  if [ ! -e .claude/skills/verify/SKILL.md ] && [ -z "$(git ls-files -- '*/.claude/skills/verify/SKILL.md')" ]; then echo "  verify skill이 없다. 앱을 실제로 띄워 확인하는 방법을 적어 두면 Claude가 커밋 직전에 실행하라는 지시를 받는다. 만드는 방법: ~/agent-harness/README.md의 'Verify skill'"; fi
   [ -n "$fx" ] && chx="git update-index --chmod=+x$fx; "
   echo "  만든 파일을 확인하고 커밋한다: git add -A; ${chx:-}git commit -m \"Add sstack project files\""
   echo "완료."; exit 0

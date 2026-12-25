@@ -36,5 +36,5 @@
 - `2026-12-25 | 점검 알림을 처음 쓰는 모델일 때 한 번으로 줄임. 30일 주기, 재알림, audit-done.sh, compact·clear 때 안내를 뺌 | 이유: 공식 권고(모델이 바뀌면 prompt-audit)보다 강했음 | 예상: 알림이 줄어도 모델이 바뀐 것은 앎 | 결과: | 모델: claude-opus-5-6`
 - `2026-12-25 | PreCompact 지시를 한 줄로 줄임 | 이유: 기본 요약과 SessionStart가 이미 남기는 것을 겹쳐 지시함 | 예상: compaction 뒤에도 교정한 내용을 지킴. 잃는 것이 있으면 되돌림 | 결과: | 모델: claude-opus-5-6`
 - `2026-12-25 | 모든 repo에서 돌던 SKILL.md 검사 훅과 check-spec의 retro 권유를 뺌 | 이유: pre-commit이 같은 검사를 함, 돌아보기는 작업마다가 아니라 가끔 하라는 공식 글 | 예상: 훅 3종 → 2종, 설치에 PyYAML이 필요 없음 | 결과: | 모델: claude-opus-5-6`
-- `2026-12-25 | repo마다 verify skill을 두도록 install.sh --project가 알리고 README에 맡길 문구를 둠 | 이유: Boris Cherny가 가장 중요하게 꼽음, Claude Code가 커밋 전에 실행함 | 예상: 린트·타입 검사로 못 잡는 동작 오류를 PR 전에 잡음 | 결과: | 모델: claude-opus-5-6`
-- `2026-12-25 | 여러 단위를 이어서 맡기면 spec을 한 번에 승인받고, merge를 기다렸다가 다음 단위를 이어 감 | 이유: 단위마다 승인과 merge에서 멈춤 | 예상: 사람이 없는 동안에도 여러 PR을 이어서 함 | 결과: | 모델: claude-opus-5-6`
+- `2026-12-25 | repo마다 verify skill을 두도록 install.sh --project가 알리고 README에 방법을 둠 | 이유: Claude Code 팀이 테스트보다 앱을 돌려 보는 것을 권함, 있으면 Claude Code가 커밋 직전에 실행하라고 지시함 | 예상: 린트·타입 검사로 못 잡는 동작 오류를 PR 전에 잡음 | 결과: | 모델: claude-opus-5-6`
+- `2026-12-25 | 여러 단위를 이어서 맡기면 spec을 한 번에 승인받고, merge를 기다렸다가 다음 단위를 이어 감 | 이유: 단위마다 승인과 merge에서 멈춤 | 예상: 자동 merge 규칙이 있는 repo에서 사람이 없는 동안에도 여러 PR을 이어서 함. 공식 문서에 없는 방식이라 실제로 이어 가는지 확인 | 결과: | 모델: claude-opus-5-6`

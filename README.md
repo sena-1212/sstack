@@ -10,7 +10,7 @@ skill 5개, Claude Code 훅 2종(`SessionStart`, `PreCompact`), 공통 지침(`c
 2. **정의.** `spec`이 질문으로 요구를 좁혀 spec(문제, 요구, 완료 기준, 검증 방법)을 쓰고 승인받는다. PR 하나에 들어가지 않는 기능이면 PR 단위 목록을 담은 intent 하나를 먼저 승인받고, 단위마다 브랜치·spec·PR을 하나씩 둔다. 여러 단위를 이어서 맡길 때는 그 단위들의 spec을 한 번에 승인할 수 있다.
 3. **구현.** `/clear` 뒤 "구현해 줘"라고 하면 된다. SessionStart 훅이 작업 문서 경로를 넣고, Claude가 `plan/<이름>.md`에 정한 것과 확인한 결과를 적으면서 구현한다. plan은 따로 승인하지 않는다. 데이터 마이그레이션, 인증, 결제처럼 되돌리기 어려운 작업만 plan mode로 먼저 승인한다. 멈추기 전에는 Stop 훅이 `scripts/check.sh`를 돌린다.
 4. **확인.** `check-spec`이 새 컨텍스트에서 구현을 spec과 대조해 근거와 함께 보고한다. 구현하면서 남긴 실행 기록을 쓰고, 기록이 없는 기준만 직접 실행한다.
-5. **제출.** `/ship`(Claude Code) 또는 `gh pr create`로 PR을 연다. merge는 사람이나 repo의 자동 merge 규칙이 하고, 작업한 Claude는 하지 않는다(deny). 이어서 맡은 단위가 있으면 Claude가 merge를 기다렸다가 다음 단위를 시작한다.
+5. **제출.** `/ship`(Claude Code) 또는 `gh pr create`로 PR을 연다. merge는 사람이나 repo의 자동 merge 규칙이 하고, 작업한 Claude는 하지 않는다(deny). 여러 단위를 이어서 맡기는 방법은 While you are away에 있다. 그때는 `/ship`이 아니라 `gh pr create`를 쓴다(`/ship`의 watch는 브랜치를 바꾸면 끝난다).
 
 작업 문서(intent·spec·plan)는 repo 루트나 repo 밖 `~/.sstack/projects/<repo 키>/`에 있다(Apply to a project). repo에 있으면 커밋하고, repo 밖이면 저장만 한다. 지금 작업 이름은 `work-docs.sh --name`이 정한다: 브랜치 이름에서 `worktree-`를 떼고 `/`를 `-`로 바꾼 것이고, 브랜치 이름과 다르게 쓰려면 `work-docs.sh --set-name <이름>`으로 연결한다(연결은 브랜치마다 git 설정에 저장되고 커밋되지 않는다). compaction이나 `/clear` 뒤에는 SessionStart 훅이 있는 문서의 경로, 목표 한 줄, plan 진행과 다음 항목, 단위 진행을 넣는다.
 
@@ -88,15 +88,26 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 
 ## Verify skill
 
-앱을 실제로 띄워 확인하는 방법을 repo의 `.claude/skills/verify/SKILL.md`에 적어 두면, Claude Code가 커밋하기 전에 그 skill을 실행한다(문서나 테스트만 바꾼 커밋은 빼고). 앱마다 띄우는 방법이 달라 sstack이 만들어 두지는 않는다. 작업할 repo에서 Claude에게 이렇게 맡긴다.
+앱을 실제로 띄워 확인하는 방법을 repo의 `.claude/skills/verify/SKILL.md`에 적어 두면, Claude Code가 Claude에게 커밋하기 직전에 그 skill을 실행하라고 지시한다(문서나 테스트만 바꾼 커밋은 빼고). 강제는 아니라서 건너뛸 수 있고, 파일을 만든 다음 세션부터 적용된다.
+
+1. 바꾼 것이 있을 때 그 repo의 Claude Code에서 `/verify`를 실행한다. 앱을 띄우는 데 성공하면 그 방법을 이 파일에 기록한다.
+2. 파일을 보고, 바꾼 기능을 깨 보는 방법(이상하거나 큰 입력, 중간에 끊기, 같은 동작 두 번)을 한두 줄 더한 뒤 커밋한다. 커밋마다 돌 수 있으므로 몇 분 안에 끝나게 한다.
+
+앱이 여러 개여도 repo 루트의 파일 하나에 앱별로 적는다. sstack이 켜는 샌드박스에서는 하위 폴더의 skill이 작업 중에 로드되지 않는다. `scripts/check.sh`는 린트·타입 검사처럼 빠른 것을, verify는 앱의 동작을 본다.
+
+## While you are away
+
+여러 단위를 맡기고 자리를 비울 때 준비할 것이다.
+
+- **merge할 주체:** Claude는 직접 merge하지 않는다. repo에 자동 merge 규칙(CI와 리뷰가 통과하면 merge)이 없으면 첫 PR에서 기다린다. deny 규칙은 명령 글자만 보므로, main을 실제로 지키는 것은 GitHub의 브랜치 보호와 필수 status check다.
+- **승인:** 맡길 단위의 spec을 미리 한꺼번에 승인한다.
+- **컴퓨터:** 절전을 끄고 세션을 열어 둔다.
+- **맡기는 말:** 아래처럼 보내고, 이어서 `/goal <끝난 상태>`를 정하면 중간 보고만 하고 멈추는 것을 막는다.
 
 ```text
-이 repo의 앱을 실제로 띄워 변경을 확인하는 verify skill을 .claude/skills/verify/SKILL.md에 만들어 줘.
-띄우는 명령, 바꾼 기능을 깨 보는 방법(이상하거나 큰 입력, 중간에 끊기, 같은 동작 두 번), 무엇을 실행했고 무엇이 나왔는지 보고하기를 넣어 줘. 짧게 쓰고, 몇 분 안에 끝나게 해 줘.
-다 쓰면 실제로 한 번 돌려서 되는 것을 보여 줘.
+1~3번 단위를 이어서 해 줘. 나는 자리에 없으니 작은 결정은 직접 하고 기록해 줘.
+필요한 것에 접근할 수 없거나 테스트가 잘못된 것 같으면, 한 데까지 push하고 무엇이 막는지 남겨 줘.
 ```
-
-앱이 여러 개면 `apps/web/.claude/skills/verify/`처럼 각 폴더에 따로 둔다. `scripts/check.sh`는 린트·타입 검사처럼 빠른 것을, verify는 앱의 동작을 본다.
 
 ## Works with
 
@@ -110,7 +121,7 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 ## Upkeep
 
 - **모델이 바뀌었을 때:** 처음 쓰는 모델로 Claude Code를 열면 SessionStart 훅이 한 번 알린다. `/doctor prompt-audit`을 돌려 예전 모델에 맞춘 지침을 찾는다.
-- **정기 작업:** Claude에게 매주 하라고 맡긴다. 작업하는 repo에서 이런 것이 잘 맞는다: 쓰지 않는 코드 지우기, 가끔 실패하는 테스트의 원인 고치기, 문서를 코드와 맞추기, CI 시간 줄이기.
+- **정기 작업:** `/schedule`로 매주 맡길 수 있다. 클라우드에서 돌아 `~/.claude`의 sstack 지침과 훅은 적용되지 않으므로 main 브랜치 보호를 먼저 켠다. 이런 것이 잘 맞는다: 쓰지 않는 코드 지우기, 가끔 실패하는 테스트의 원인 고치기, 문서를 코드와 맞추기, CI 시간 줄이기.
 - **반복되는 버그:** 가끔 그 repo에서 "최근 merge된 PR 50개의 리뷰 댓글과 revert에서 두 번 이상 나온 문제를 찾아 테스트, 린트 규칙, 안 되면 REVIEW.md 한 줄을 제안해 줘"라고 맡긴다. `gh`가 필요해 로컬에서 한다.
 - **하네스 고치기:** `/retro` 제안 중 승인한 것만 적용하고 `HARNESS_CHANGELOG.md`에 한 줄 남긴다. 언제 무엇을 하는지는 구성안 4-1절에 있다.
 
