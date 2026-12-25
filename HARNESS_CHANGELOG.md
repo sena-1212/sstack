@@ -35,7 +35,7 @@
 - `2026-12-23 | 사용자 설정·템플릿 deny에 git stash clear 추가 | 이유: 하나만 지우는 stash drop은 막으면서 전부 지우는 stash clear는 빠져 있었음(liftoff PR 리뷰) | 예상: 보관한 변경 유실 없음 | 결과: | 모델: claude-opus-5-6`
 - `2026-12-25 | 점검 알림을 처음 쓰는 모델일 때 한 번으로 줄임. 30일 주기, 재알림, audit-done.sh, compact·clear 때 안내를 뺌 | 이유: 공식 권고(모델이 바뀌면 prompt-audit)보다 강했음 | 예상: 알림이 줄어도 모델이 바뀐 것은 앎 | 결과: | 모델: claude-opus-5-6`
 - `2026-12-25 | PreCompact 지시를 한 줄로 줄임 | 이유: 기본 요약과 SessionStart가 이미 남기는 것을 겹쳐 지시함 | 예상: compaction 뒤에도 교정한 내용을 지킴. 잃는 것이 있으면 되돌림 | 결과: | 모델: claude-opus-5-6`
-- `2026-12-25 | 모든 repo에서 돌던 SKILL.md 검사 훅과 check-spec의 retro 권유를 뺌 | 이유: pre-commit이 같은 검사를 함, 돌아보기는 작업마다가 아니라 가끔 하라는 공식 글 | 예상: 훅 3종 → 2종, 설치에 PyYAML이 필요 없음 | 결과: | 모델: claude-opus-5-6`
+- `2026-12-25 | 모든 repo에서 돌던 SKILL.md 검사 훅과 check-spec의 retro 권유를 뺌 | 이유: pre-commit이 같은 검사를 함, 작업마다 돌아보라는 공식 자료가 없음 | 예상: 훅 3종 → 2종, 설치에 PyYAML이 필요 없음 | 결과: | 모델: claude-opus-5-6`
 - `2026-12-25 | repo마다 verify skill을 두도록 install.sh --project가 알리고 README에 방법을 둠 | 이유: Claude Code 팀이 테스트보다 앱을 돌려 보는 것을 권함, 있으면 Claude Code가 커밋 직전에 실행하라고 지시함 | 예상: 린트·타입 검사로 못 잡는 동작 오류를 PR 전에 잡음 | 결과: | 모델: claude-opus-5-6`
 - `2026-12-25 | skill-eval.yml과 harness-evals/ 삭제 | 이유: 워크플로는 켠 적이 없고 harness-evals는 빈 양식뿐이었음 | 예상: 잃는 것 없음. skill을 바꾸면 run-skill-eval.sh를 직접 돌림 | 결과: | 모델: claude-opus-5-6`
 - `2026-12-25 | 공통 지침의 "작은 부작용은 멈추지 말고"를 "마지막 보고에 적는다"로 줄임 | 이유: 공식 가이드가 Claude Code에는 필요 없고 다른 지시를 덜 따르게 할 수 있다고 함 | 예상: 멈추는 일이 늘지 않음. 늘면 되돌림 | 결과: | 모델: claude-opus-5-6`
@@ -43,3 +43,4 @@
 - `2026-12-25 | .env.example, .env.sample, .env.template은 읽을 수 있게 함 | 이유: Read(.env.*)가 값이 없는 예시 파일까지 막았음. Best practices는 Claude에게 .env.example을 보게 함 | 예상: 환경 변수를 물어보거나 추측하는 일 감소 | 결과: | 모델: claude-opus-5-6`
 - `2026-12-25 | README 흐름에 /code-review 추가 | 이유: check-spec은 spec 대조만 하는데, 코드를 쓰지 않은 Claude의 버그 리뷰를 12월 공식 글과 Boris Cherny가 권함 | 예상: PR 전에 버그를 더 찾음 | 결과: | 모델: claude-opus-5-6`
 - `2026-12-25 | 예전 units 파일을 intent로 옮기고 읽던 코드를 뺌 | 이유: 쓰던 repo(liftoff)가 12-23에 모두 옮겨져 더 쓰이지 않음 | 예상: 잃는 것 없음. 옮기지 않은 repo가 나오면 5f77266의 install.sh --project로 옮김 | 결과: | 모델: claude-opus-5-6`
+- `2026-12-25 | 구성안, README, 출처 목록, 수동 CI 확인을 지금 공식 문서와 코드에 맞춤 | 이유: native Windows의 /ship watch와 PowerShell 도구 설명이 옛 버전 기준이었고, 뺀 PostToolUse 훅을 CI가 계속 확인하고 있었음 | 예상: 문서와 실제 동작이 같음 | 결과: | 모델: claude-opus-5-6`

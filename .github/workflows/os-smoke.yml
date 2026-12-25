@@ -109,32 +109,19 @@ jobs:
           jq --arg m "$M" '
             .hooks.SessionStart += [{"hooks":[{"type":"command","command":("{ cat; echo; } >> \"" + $m + "/sessionstart.jsonl\"")}]}]
             | .hooks.PreCompact += [{"hooks":[{"type":"command","command":("echo precompact >> \"" + $m + "/compact.txt\"")}]}]
-            | .hooks.PostToolUse += [{"matcher":"Edit|Write","hooks":[
-                {"type":"command","command":("{ cat; echo; } >> \"" + $m + "/posttool-all.jsonl\"")},
-                {"type":"command","if":"Edit(**/SKILL.md)","command":("echo edit >> \"" + $m + "/skill-if.txt\"")},
-                {"type":"command","if":"Write(**/SKILL.md)","command":("echo write >> \"" + $m + "/skill-if.txt\"")}]}]
           ' "$HOME/.claude/settings.json" > s.tmp && mv s.tmp "$HOME/.claude/settings.json"
           mkdir -p "$HOME/agent-harness/.state"; echo claude-old-model > "$HOME/agent-harness/.state/seen-models"
           echo "M=$M" >> "$GITHUB_ENV"
 
-      - name: Claude Code 실행 (SessionStart, PostToolUse if, Bash)
+      - name: Claude Code 실행 (SessionStart)
         run: |
           set -uo pipefail
           up() { if command -v cygpath >/dev/null; then cygpath -u "$1"; else printf '%s' "$1"; fi; }
           R="$(up "$RUNNER_TEMP")/cr"; mkdir -p "$R" && cd "$R"
           git init -q -b main && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init
           git checkout -qb worktree-feat/x && mkdir -p intent && : > .sstack && echo '# 훅 확인용 intent' > intent/feat-x.md && git add . && git commit -qm intent
-          claude -p "Do exactly these steps and nothing else.
-          1. Use the Write tool to create skills/demo/SKILL.md with this content:
-          ---
-          name: demo
-          description: Demo skill used only for a hook test.
-          ---
-          body
-          2. Use the Edit tool to change the word body to body2 in skills/demo/SKILL.md.
-          3. Use the Write tool to create notes.txt containing hi.
-          4. Use the Bash tool to run: git status --short" \
-            --permission-mode auto --max-turns 15 --output-format json > "$M/run1.json" 2> "$M/run1.err"
+          claude -p "Use the Bash tool to run: git status --short. Do nothing else." \
+            --permission-mode auto --max-turns 5 --output-format json > "$M/run1.json" 2> "$M/run1.err"
           echo "exit=$?"; jq -r '.result // empty' "$M/run1.json" | head -20
 
       - name: 결과 확인
@@ -144,12 +131,7 @@ jobs:
           chk "SessionStart 훅이 실행됨" '[ -s "$M/sessionstart.jsonl" ]'
           chk "SessionStart 입력에 source=startup이 있음" 'jq -r ".source // empty" "$M/sessionstart.jsonl" 2>/dev/null | grep -qx startup'
           chk "하네스 session-start.sh(startup)가 지금 모델을 기록함" '[ "$(grep -c . "$HOME/agent-harness/.state/seen-models")" = 2 ]'
-          chk "PostToolUse 훅이 3번 이상 실행됨" '[ "$(grep -c . "$M/posttool-all.jsonl" 2>/dev/null || echo 0)" -ge 3 ]'
-          chk "if Write(**/SKILL.md)가 SKILL.md에서 맞음" 'grep -qx write "$M/skill-if.txt"'
-          chk "if Edit(**/SKILL.md)가 SKILL.md에서 맞음" 'grep -qx edit "$M/skill-if.txt"'
-          chk "notes.txt에는 if가 맞지 않음(정확히 2줄)" '[ "$(grep -c . "$M/skill-if.txt" 2>/dev/null || echo 0)" = 2 ]'
           echo "--- SessionStart 입력 (첫 줄)"; head -1 "$M/sessionstart.jsonl" 2>/dev/null
-          echo "--- PostToolUse 입력의 file_path"; jq -r '.tool_input.file_path // empty' "$M/posttool-all.jsonl" 2>/dev/null
           exit $fail
 
       - name: compaction 훅 (헤드리스 /compact, 실패해도 다음 단계 진행)

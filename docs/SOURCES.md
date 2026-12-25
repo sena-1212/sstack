@@ -4,22 +4,24 @@
 
 로컬 사본 경로는 조사 폴더 `agent-context-research/thin-harness/` 기준이다. 논문은 저자 신뢰도를 확인했다(`credible-papers/_NOTES.md`, `bigtech-papers/_NOTES.md`, `notes/paper-credibility.md`). 이해충돌이 있는 논문은 표시하고 단독 근거로 쓰지 않는다. 검토 기록: `notes/design-review-fable.md`, `notes/review-precommit-sessionstart.md`, `notes/readiness-review-fable.md`, `notes/readiness-review-fable-2.md`, `notes/coverage-readiness-review-opus.md`, `notes/readiness-review-main-2026-12-01.md`, `notes/readiness-review-opus-3.md`, `notes/decision-review-opus-4.md`, `notes/decision-review-fable-5.md`, `notes/compaction-threshold.md`, `notes/provider-neutral-design.md`.
 
-## 공식 문서 (Claude Code · Claude API, 2026-11~12 기준, `official-docs/`는 2026-12-01 내려받은 사본)
+## 공식 문서 (Claude Code · Claude API)
+
+`official-docs/<이름>.md`는 2026-12-01에 내려받은 사본이다. 지금 문서는 `https://code.claude.com/docs/en/<이름>`에 있고, 둘이 다르면 지금 문서를 따른다. 버전에 따라 바뀌는 주장(권한, 샌드박스, 훅, compaction, skill, worktree, `/ship`, PowerShell 도구)은 2026-12-25에 지금 문서와 다시 대조했다.
+
 | 코드 | 문서 |
 |---|---|
 | D1 | Best practices — `blogs/2026-11-29_claude-code-docs_best-practices.md`. 2026-12-22 다시 확인: 불분명하면 인터뷰로 SPEC.md를 쓰고 새 세션에서 구현, 새 컨텍스트에서 diff를 SPEC.md와 대조, Stop 훅 예시, 그만해도 되는 것 표. plan mode 언급 없음 — https://code.claude.com/docs/en/best-practices |
 | D2 | Memory (CLAUDE.md, rules, `@` import, AGENTS.md 로드 조건, symlink 편집) — `blogs/2026-11-30_claude-code-docs_memory.md` |
-| D3 | Skills (`/skill-doctor`, `disable-model-invocation`, `context: fork`, 설명 1,536자, 500줄, compaction 뒤 5,000토큰, skill-creator, `/run-skill-generator`, `/verify` 기록) — `official-docs/skills.md` |
+| D3 | Skills (`/skill-doctor`, `disable-model-invocation`, `context: fork`, 설명 1,536자, 500줄, compaction 뒤 5,000토큰, skill-creator, `/run-skill-generator`, `/verify` 기록, `verify` skill의 커밋 직전 실행 지시, 샌드박스에서 하위 폴더 skill) — `official-docs/skills.md` |
 | D4 | Settings (범위, `/config`가 쓰는 파일) — `official-docs/settings.md`, `official-docs/settings-reference.md` |
 | D5 | Features overview — `blogs/2026-11-25_claude-code-docs_features-overview.md` |
 | D6 | Plugins — `blogs/2026-11-25_claude-code-docs_plugins.md` |
-| D7 | Hooks reference (shell form, 기본 timeout, `SessionStart`·`PreCompact`·`PostCompact`, `PostToolUse` 종료 코드 2, 출력 10,000자) — `official-docs/hooks.md` |
+| D7 | Hooks reference (shell form, 기본 timeout, `SessionStart`·`PreCompact`·`PostCompact`, `Stop` 종료 코드 2와 연속 8번 상한, 출력 10,000자) — `official-docs/hooks.md` |
 | D8 | Plugin evals — https://code.claude.com/docs/en/plugin-evals |
 | D9 | Headless·GitHub Actions·Authentication (`--bare`, `claude setup-token`, `CLAUDE_CODE_OAUTH_TOKEN`) — `official-docs/headless.md`, `official-docs/github-actions.md`, `official-docs/authentication.md` |
 | D10 | Permission modes — `official-docs/permission-modes.md` |
-| D11 | Configure auto mode — `official-docs/auto-mode-config.md`, `official-docs/permissions.md` |
-| D12 | Sandboxing (`allowWrite`, `allowedDomains`, `excludedCommands`, `failIfUnavailable`) — `official-docs/sandboxing.md` |
-| D13 | Claude API — Compaction at a token threshold — https://platform.claude.com/docs/en/build-with-claude/compaction-threshold |
+| D11 | Configure auto mode, Configure permissions(`!` 부정 규칙, Bash 규칙의 한계) — `official-docs/auto-mode-config.md`, `official-docs/permissions.md` |
+| D12 | Sandboxing (`allowWrite`, `allowedDomains`, `excludedCommands`, `failIfUnavailable`, 2.1.341부터 `~/.ssh`·`~/.aws`를 기본으로 숨기지만 Read 도구는 막지 않음) — `official-docs/sandboxing.md`. 지금은 https://code.claude.com/docs/en/sandboxing, `sandbox-setup`, `sandbox-reference`로 나뉘었다 |
 | D14 | Automate actions with hooks — `official-docs/hooks-guide.md` |
 | D15 | Worktrees (`claude -w`, `worktree.baseRef`, 서브에이전트 격리, `.worktreeinclude`, `index.lock`) — `official-docs/worktrees.md` |
 | D16 | `/ship`·`/steward` — `official-docs/ship-command.md`, `official-docs/ship-command-troubleshooting.md` |
@@ -27,14 +29,12 @@
 | D18 | `/goal` — `official-docs/goal.md` |
 | D19 | Subagents (`isolation: worktree`) — `official-docs/sub-agents.md`, dynamic workflows — `official-docs/workflows.md` |
 | D21 | Model config (`autoCompactWindow`, 기본 임계값 `auto` 400K, 2.1.334부터) — `official-docs/model-config.md` |
-| D22 | Context window (compaction 뒤 다시 넣는 것) — `official-docs/context-window.md` |
+| D22 | Context window (compaction 뒤 다시 넣는 것, 최근에 고친 파일은 경로만 최대 5개) — `official-docs/context-window.md` |
 | D23 | Costs (`/usage`, 구독 사용량) — `official-docs/costs.md` |
-| D24 | Advanced setup (설치 명령, npm 패키지 `@anthropic-ai/claude-code`) — https://code.claude.com/docs/en/setup |
 | D25 | Plugin manifest reference (`plugin.json` 필드) — https://code.claude.com/docs/en/plugins-reference |
 | D26 | Commands (`/insights`, `/batch`) — `official-docs/commands.md` |
-| D27 | Tools reference (`EnterPlanMode`, `ExitPlanMode`) — https://code.claude.com/docs/en/tools-reference |
+| D27 | Tools reference (`EnterPlanMode`, `ExitPlanMode`, `Bash(...)` deny가 있으면 Windows에서 PowerShell 도구가 꺼짐) — https://code.claude.com/docs/en/tools-reference |
 | D28 | Prompting Claude Opus 5.6 (2026-12-21 출시 모델: 작은 부작용에도 멈춤, 느린 테스트에 오래 머묾, 노력 수준은 medium부터, 꼭 필요한 승인은 프롬프트가 아니라 앱에서 강제) — https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6 |
-| D29 | Claude Opus 5.6 migration guide — https://platform.claude.com/docs/en/models/opus-5-6/migration-guide |
 | D30 | Prompting best practices (단계 나열보다 목표, 순서나 완전성이 중요할 때만 번호 단계, Opus 5에서는 자기 검증 지시를 뺌). Prompting Claude Opus 5는 서브에이전트로 검증하라는 지시와 하네스의 별도 검증 단계도 빼라고 한다(https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5) — https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices |
 | D31 | Agent SDK: Claude Code features (`settingSources`를 빼면 CLI와 같은 사용자·프로젝트·로컬 설정을 읽음, settings.json 훅도 실행) — https://code.claude.com/docs/en/agent-sdk/claude-code-features |
 | D32 | Claude Projects (클라우드 thread는 repo의 CLAUDE.md와 skill은 읽고 훅·권한 규칙·`~/.claude`는 읽지 않음, 2026-12-25 확인) — https://code.claude.com/docs/en/claude-projects |
@@ -49,7 +49,6 @@
 | A5 | The enterprise guide to securing coding agents (2026-11-23) — `blogs/2026-11-23_claude-com_enterprise-guide-to-securing-coding-agents.md` |
 | A6 | The components of agent memory (Lance Martin, 2026-11-06) — `blogs/2026-11-06_anthropic_components-of-agent-memory.md` |
 | A7 | Effective context engineering for AI agents (Anthropic, 2025-09-29) — https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents |
-| A8 | Claude Cookbook — Session memory compaction (2026-01-16) — https://platform.claude.com/cookbook/misc-session-memory-compaction |
 | A9 | A practical guide to shipping with Claude Code (Addy Osmani, 2026-11-24) — `blogs/2026-11-24_claude-dev-addy-osmani_practical-guide-to-shipping-with-claude-code.md` |
 | A10 | Rethinking Claude Code best practices (Lydia Hallie, Claude Code 공식 블로그, 2026-12-16: Stop 훅과 `scripts/check.sh`, 종료 코드 2, 세 번 뒤 포기, 되돌릴 수 없는 명령 deny, 검사 파일 Edit deny, 작은 결정은 직접 내리기, 반복 버그를 테스트·린트·REVIEW.md로) — https://claude.dev/blog/rethinking-claude-code-best-practices/ |
 | A11 | Getting the most out of Opus 5.6 (Addy Osmani, Claude Code 공식 블로그, 2026-12-21: 목표와 채점 방법을 주고 방법은 열어 둠, 스케치·스크린샷을 직접 줌, 자료끼리 안 맞는 곳을 묻기, 테스트 횟수 정하기, 요청한 일만 하기, 다른 에이전트를 그대로 따르지 않기) — https://claude.dev/blog/getting-the-most-out-of-opus-5-6/ |
@@ -57,7 +56,6 @@
 | A13 | Our PRs doubled every 45 days (Mohamed Hegazy, Claude Code 공식 블로그, 2026-12-08: 위험이 낮은 변경은 정책과 리뷰 결과로 사람 승인 없이 merge, PR Steward는 승인·merge하지 않음) — https://claude.dev/blog/our-prs-doubled-every-45-days/ |
 | O1 | Inside the Codex sandbox (Michael Bolin, OpenAI, 2026-11-18) — `blogs/2026-11-18_openai-michael-bolin_inside-the-codex-sandbox.md` |
 | O2 | Codex 공식 문서: Agent approvals & security, Auto-review — https://learn.chatgpt.com/docs/agent-approvals-security, https://learn.chatgpt.com/docs/sandboxing/auto-review |
-| O3 | Codex compaction 프롬프트 — `repos/openai__codex` `codex-rs/prompts/templates/compact/prompt.md` |
 | O4 | Codex app scheduled tasks — https://learn.chatgpt.com/docs/automations?surface=app, `notes/improvement-loop.md` |
 | O5 | Codex 공식 문서: Skills (`$HOME/.agents/skills`, symlink, `agents/openai.yaml`) — `official-docs/codex-skills.txt` |
 | O6 | Codex 공식 문서: Hooks (`SessionStart` `compact`, `PreCompact` stdout 무시, 출력 약 2,500토큰, `/hooks` 신뢰, `commandWindows`) — `official-docs/codex-hooks.txt` |
@@ -78,7 +76,6 @@
 | G5 | MSYS2: Filesystem paths (인자 경로 변환과 `MSYS2_ARG_CONV_EXCL`) — https://www.msys2.org/docs/filesystem-paths/ |
 | G6 | jq 공식 다운로드(Windows: winget·scoop·choco·바이너리), Git for Windows 번들 요청 거절 이슈 #2124·#3374 — https://jqlang.org/download/ |
 | G7 | Microsoft Learn: Enable Developer Mode, CreateSymbolicLinkW(`SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE`) — https://learn.microsoft.com/en-us/windows/advanced-settings/developer-mode |
-| G8 | Addy Osmani, Audit your Agent files (2026-08-27) — https://addyosmani.com/blog/audit-your-agent-files/ |
 | G9 | git 공식 문서: gitignore (`$GIT_COMMON_DIR/info/exclude`는 한 사용자의 작업 방식용 패턴, 모든 worktree에 적용), git-config `core.hooksPath` — https://git-scm.com/docs/gitignore, https://git-scm.com/docs/git-config |
 
 ## 빅테크 저자 논문 (`bigtech-papers/`)
@@ -117,7 +114,6 @@
 | L3 | 2610.11647 skill 충돌 (UNSW) |
 | L4 | 2611.09802 낡은 지침 파일 (NCSU) — `../papers/` |
 | L5 | 2611.04456 skill의 변화 (저장대·HKUST) |
-| L6 | 2611.33480 Context health (DX, 이해충돌 있음, 단독 근거로 쓰지 않음) |
 | L7 | 2611.32195 권한 응답이 정책을 바꾸는 문제 (UTS·NUS) |
 
 ## 발표 (`transcripts/`, 이전 조사 `../transcripts/`)
@@ -156,7 +152,6 @@
 | R15 | UKGovernmentBEIS/inspect_ai (`Sample`의 `files`·`setup` 스크립트) — docs/sandboxing.qmd, docs/datasets.qmd |
 | R16 | SWE-bench (`git clone` 뒤 `base_commit`으로 reset) — swebench/image_builder/docker_utils.py |
 | R17 | laude-institute/terminal-bench (task별 셋업 스크립트로 git 상태 생성) — original-tasks/git-leak-recovery/challenge-setup.sh |
-| R18 | typicode/husky (`index.js`가 `core.hooksPath`를 덮어씀), pre-commit (`install_uninstall.py`: `core.hooksPath`가 있으면 설치 거부), evilmartians/lefthook (`internal/command/install.go`) |
 | R19 | github/spec-kit (`scripts/bash/common.sh`: `.specify`를 프로젝트 표시로 찾음, `.specify/feature.json`·`SPECIFY_FEATURE_DIRECTORY`로 지금 기능을 정함, `create_new_feature`가 번호로 브랜치를 만듦, `docs/how-to/spec-of-specs.md`의 roadmap과 slice) — https://github.com/github/spec-kit |
 | R20 | awslabs/aidlc-workflows (AI-DLC: intent → units of work → bolt, `units-generation.md`, `build-and-test.md`, `bolt-<id8>_<slug>` 브랜치, session-start 훅 8KB) |
 | R21 | gsd-build/get-shit-done (`.planning/ROADMAP.md`·`STATE.md`, `phase_branch_template`, `audit-milestone`, `gsd-session-state.sh`) |

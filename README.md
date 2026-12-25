@@ -1,6 +1,6 @@
 # sstack
 
-코딩 에이전트가 작업 의도를 잃지 않고, 깨끗한 컨텍스트로 일하며, 사람이 덜 끼어들어도 되게 하는 얇은 개인 하네스다. Claude Code, Codex CLI, Antigravity CLI(`agy`)에서 쓰며 macOS와 Windows(Git Bash)를 지원한다.
+코딩 에이전트가 작업 의도를 잃지 않고, 깨끗한 컨텍스트로 일하며, 사람이 덜 끼어들어도 되게 하는 얇은 개인 하네스다. Claude Code, Codex CLI, Antigravity CLI(`agy`)에서 쓰며 macOS, Linux(WSL2 포함), Windows(Git Bash)를 지원한다.
 
 skill 5개, Claude Code 훅 2종(`SessionStart`, `PreCompact`), 공통 지침(`core/AGENTS.md`), 도구별 설정, 설치 스크립트로 이루어진다. 설계와 근거는 [`docs/DESIGN.md`](docs/DESIGN.md)(이하 구성안)에 있다.
 
@@ -56,7 +56,7 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 
 - 공통: `git`, `jq`. sstack의 skill을 고칠 때만 Python과 PyYAML(`python -m pip install pyyaml`)이 필요하다(커밋할 때 `SKILL.md`를 검사).
 - Windows
-  - Git for Windows. 훅은 Git Bash로 실행된다. 에이전트가 sstack 스크립트를 부를 때도 공통 지침에 따라 Git Bash를 쓴다(PowerShell 도구나 Codex에서 불러도). 그래서 터미널은 PowerShell을 써도 되고, `install.sh --project` 같은 명령은 에이전트에게 맡겨도 된다. 직접 실행할 때만 Git Bash 창에서 실행한다.
+  - Git for Windows. 훅은 Git Bash로 실행된다. 에이전트가 sstack 스크립트를 부를 때도 공통 지침에 따라 Git Bash를 쓴다(Codex처럼 PowerShell에서 명령을 실행하는 도구에서도). sstack의 `Bash(...)` deny 규칙이 있으면 Claude Code는 PowerShell 도구를 끈다. `CLAUDE_CODE_USE_POWERSHELL_TOOL=1`로 다시 켤 수 있지만, 그 도구에는 `Bash(...)` deny가 적용되지 않는다. 그래서 터미널은 PowerShell을 써도 되고, `install.sh --project` 같은 명령은 에이전트에게 맡겨도 된다. 직접 실행할 때만 Git Bash 창에서 실행한다.
   - jq는 Git for Windows에 없다: `winget install jqlang.jq`
   - Python: `winget install 9NQ7512CXL7T -e`(Python install manager). 명령은 `python`을 쓴다.
   - symlink를 위해 개발자 모드를 켠다(설정 > 시스템 > 고급 > For developers).
