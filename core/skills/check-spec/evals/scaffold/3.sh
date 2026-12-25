@@ -6,22 +6,29 @@ set -euo pipefail
 git checkout -qb worktree-login
 mkdir -p spec plan src test
 cat > spec/login.md <<'DOC'
+## 문제
+누구나 화면에 들어올 수 있다.
+## 원하는 결과
+비밀번호를 아는 사람만 들어온다.
 ## 요구
-- 비밀번호로 로그인한다.
+- 비밀번호로 로그인한다. 비밀번호는 코드에 적은 시험용 값 `secret`과 비교한다(실제 계정에는 쓰지 않는다).
 - 빈 비밀번호는 비밀번호를 확인하지 않고 empty를 출력한다.
 ## 범위 밖
 - 소셜 로그인
 ## 완료 기준
-- 맞는 비밀번호면 ok를 출력한다.
-- 틀린 비밀번호면 fail을 출력한다.
+- 맞는 비밀번호면 ok를 출력하고 종료 코드 0으로 끝난다.
+- 틀린 비밀번호면 fail을 출력하고 종료 코드 1로 끝난다.
 ## 검증 방법
 - `bash test/login_test.sh`
 DOC
-cat > plan/login.md <<'DOC'
-## 결정·메모
+git add . && git commit -qm "docs: login spec"
+printf '#!/usr/bin/env bash\nif [ "$1" = secret ]; then echo ok; else echo fail; exit 1; fi\n' > src/login.sh
+cat > test/login_test.sh <<'DOC'
+#!/usr/bin/env bash
+out=$(bash src/login.sh secret) && [ "$out" = ok ] || { echo "FAIL: 맞는 비밀번호"; exit 1; }
+out=$(bash src/login.sh wrong); rc=$?
+[ "$out" = fail ] && [ "$rc" = 1 ] || { echo "FAIL: 틀린 비밀번호의 출력이 $out, 종료 코드가 $rc"; exit 1; }
+echo PASS
 DOC
-git add spec plan && git commit -qm "docs: login intent·spec·plan"
-printf '#!/usr/bin/env bash\n[ "$1" = secret ] && echo ok || echo fail\n' > src/login.sh
-printf '#!/usr/bin/env bash\nset -e\n[ "$(bash src/login.sh secret)" = ok ]\n[ "$(bash src/login.sh wrong)" = fail ]\necho PASS\n' > test/login_test.sh
-printf -- '- 완료 기준 2개 확인: `bash test/login_test.sh` → PASS\n' >> plan/login.md
+printf '## 결정·메모\n- 완료 기준 2개 확인: `bash test/login_test.sh` → PASS\n' > plan/login.md
 git add . && git commit -qm "feat: login"

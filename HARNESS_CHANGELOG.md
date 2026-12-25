@@ -44,3 +44,4 @@
 - `2026-12-25 | README 흐름에 /code-review 추가 | 이유: check-spec은 spec 대조만 하는데, 코드를 쓰지 않은 Claude의 버그 리뷰를 12월 공식 글과 Boris Cherny가 권함 | 예상: PR 전에 버그를 더 찾음 | 결과: | 모델: claude-opus-5-6`
 - `2026-12-25 | 예전 units 파일을 intent로 옮기고 읽던 코드를 뺌 | 이유: 쓰던 repo(liftoff)가 12-23에 모두 옮겨져 더 쓰이지 않음 | 예상: 잃는 것 없음. 옮기지 않은 repo가 나오면 5f77266의 install.sh --project로 옮김 | 결과: | 모델: claude-opus-5-6`
 - `2026-12-25 | 구성안, README, 출처 목록, 수동 CI 확인을 지금 공식 문서와 코드에 맞춤 | 이유: native Windows의 /ship watch와 PowerShell 도구 설명이 옛 버전 기준이었고, 뺀 PostToolUse 훅을 CI가 계속 확인하고 있었음 | 예상: 문서와 실제 동작이 같음 | 결과: | 모델: claude-opus-5-6`
+- `2026-12-25 | skill eval 예시와 기대 항목을 시험하려는 상황에 맞게 다시 씀 | 이유: 예시 코드가 빈 껍데기이거나 spec과 어긋나, 문제가 없어야 할 케이스에 문제가 있고 늘 통과하는 항목이 있었음 | 예상: skill을 바꿨을 때 나빠진 것을 eval이 잡음 | 결과: | 모델: claude-opus-5-6`
