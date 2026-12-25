@@ -36,7 +36,7 @@ install() {
   jq '.model="opus" | .permissions.defaultMode="acceptEdits" | .permissions.deny=["Read(./mine)"] | .hooks.SessionStart += [{"hooks":[{"type":"command","command":"herdr-hook"}]}] | .hooks.PreCompact[0].hooks[0].command="bash \"$HOME/.claude/hooks/pre-compact.sh\" --old"' "$C" > "$C.t" && mv "$C.t" "$C"
   bash "$H/install.sh" --host claude > "$W/o.txt"; grep -q '아직 쓰지 않았다' "$W/o.txt" || { echo "FAIL: --yes 없이 설정을 씀"; exit 1; }
   bash "$H/install.sh" --host claude --yes > "$W/o.txt"
-  jq -e '.model=="opus" and .permissions.defaultMode=="acceptEdits" and (.permissions.deny|index("Read(./mine)")!=null and index("Bash(git clean *)")!=null and index("Read(~/.ssh/**)")!=null)
+  jq -e '.model=="opus" and .permissions.defaultMode=="acceptEdits" and (.permissions.deny|index("Read(./mine)")!=null and index("Bash(git clean *)")!=null and index("Read(~/.ssh/**)")!=null and index("Read(.env.*)")<index("Read(!.env.example)"))
     and ([.hooks.SessionStart[].hooks[].command]|length==2 and any(.=="herdr-hook")) and ([.hooks.PreCompact[].hooks[].command]|length==1 and (.[0]|endswith("--old")|not))' "$C" >/dev/null || { echo "FAIL: 사용자 설정 병합"; cat "$C"; exit 1; }
   bash "$H/install.sh" --host claude --yes | grep '백업' && { echo "FAIL: 병합 뒤 다시 실행했는데 백업이 생김"; exit 1; }
   # 예전 버전이 건 skill 검사 훅과 .state 쓰기 허용은 설정에서 빠지고, 링크도 지워진다. --yes 없이는 둘 다 그대로다
