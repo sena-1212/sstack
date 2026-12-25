@@ -8,9 +8,9 @@ skill 5개, Claude Code 훅 2종(`SessionStart`, `PreCompact`), 공통 지침(`c
 
 1. **브랜치.** 작업용 브랜치에서 시작한다. 동시에 여러 작업을 할 때만 `claude -w <이름>`으로 worktree를 나눈다.
 2. **정의.** `spec`이 질문으로 요구를 좁혀 spec(문제, 요구, 완료 기준, 검증 방법)을 쓰고 승인받는다. PR 하나에 들어가지 않는 기능이면 PR 단위 목록을 담은 intent 하나를 먼저 승인받고, 단위마다 브랜치·spec·PR을 하나씩 둔다. 여러 단위를 이어서 맡길 때는 그 단위들의 spec을 한 번에 승인할 수 있다.
-3. **구현.** `/clear` 뒤 "구현해 줘"라고 하면 된다. SessionStart 훅이 작업 문서 경로를 넣고, Claude가 `plan/<이름>.md`에 정한 것과 확인한 결과를 적으면서 구현한다. plan은 따로 승인하지 않는다. 데이터 마이그레이션, 인증, 결제처럼 되돌리기 어려운 작업만 plan mode로 먼저 승인한다. 멈추기 전에는 Stop 훅이 `scripts/check.sh`를 돌린다.
+3. **구현.** `/clear` 뒤 "구현해 줘"라고 하면 된다. SessionStart 훅이 작업 문서 경로를 넣고, Claude가 `plan/<이름>.md`에 정한 것과 확인한 결과를 적으면서 구현한다. plan은 따로 승인하지 않는다. 데이터 마이그레이션, 인증, 결제처럼 되돌리기 어려운 작업만 plan을 먼저 보여 주고 승인받는다. 멈추기 전에는 Stop 훅이 `scripts/check.sh`를 돌린다.
 4. **확인.** `check-spec`이 새 컨텍스트에서 구현을 spec과 대조해 근거와 함께 보고한다. 구현하면서 남긴 실행 기록을 쓰고, 기록이 없는 기준만 직접 실행한다.
-5. **제출.** `/ship`(Claude Code) 또는 `gh pr create`로 PR을 연다. merge는 사람이나 repo의 자동 merge 규칙이 하고, 작업한 Claude는 하지 않는다(deny). 여러 단위를 이어서 맡기는 방법은 While you are away에 있다. 그때는 `/ship`이 아니라 `gh pr create`를 쓴다(`/ship`의 watch는 브랜치를 바꾸면 끝난다).
+5. **제출.** `/ship`(Claude Code) 또는 `gh pr create`로 PR을 연다. merge는 사람이나 repo의 자동 merge 규칙이 하고, 작업한 Claude는 하지 않는다(deny). 여러 단위를 이어서 맡기는 방법은 While you are away에 있다. 그때는 `/ship`이 아니라 `gh pr create`를 쓴다(`/ship`의 watch는 merge되거나 브랜치를 바꾸면 끝나고, 도는 동안 Claude가 쓸 수 있는 명령이 제한된다).
 
 작업 문서(intent·spec·plan)는 repo 루트나 repo 밖 `~/.sstack/projects/<repo 키>/`에 있다(Apply to a project). repo에 있으면 커밋하고, repo 밖이면 저장만 한다. 지금 작업 이름은 `work-docs.sh --name`이 정한다: 브랜치 이름에서 `worktree-`를 떼고 `/`를 `-`로 바꾼 것이고, 브랜치 이름과 다르게 쓰려면 `work-docs.sh --set-name <이름>`으로 연결한다(연결은 브랜치마다 git 설정에 저장되고 커밋되지 않는다). compaction이나 `/clear` 뒤에는 SessionStart 훅이 있는 문서의 경로, 목표 한 줄, plan 진행과 다음 항목, 단위 진행을 넣는다.
 
@@ -90,22 +90,23 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 
 앱을 실제로 띄워 확인하는 방법을 repo의 `.claude/skills/verify/SKILL.md`에 적어 두면, Claude Code가 Claude에게 커밋하기 직전에 그 skill을 실행하라고 지시한다(문서나 테스트만 바꾼 커밋은 빼고). 강제는 아니라서 건너뛸 수 있고, 파일을 만든 다음 세션부터 적용된다.
 
-1. 바꾼 것이 있을 때 그 repo의 Claude Code에서 `/verify`를 실행한다. 앱을 띄우는 데 성공하면 그 방법을 이 파일에 기록한다.
+1. 바꾼 것이 있을 때 그 repo의 Claude Code에서 `/verify`를 실행한다. 앱을 띄우는 방법이 아직 기록돼 있지 않으면, 성공한 방법을 이 파일에 적는다.
 2. 파일을 보고, 바꾼 기능을 깨 보는 방법(이상하거나 큰 입력, 중간에 끊기, 같은 동작 두 번)을 한두 줄 더한 뒤 커밋한다. 커밋마다 돌 수 있으므로 몇 분 안에 끝나게 한다.
 
-앱이 여러 개여도 repo 루트의 파일 하나에 앱별로 적는다. sstack이 켜는 샌드박스에서는 하위 폴더의 skill이 작업 중에 로드되지 않는다. `scripts/check.sh`는 린트·타입 검사처럼 빠른 것을, verify는 앱의 동작을 본다.
+앱이 여러 개여도 repo 루트의 파일 하나에 앱별로 적는다. 하위 폴더의 skill은 세션을 시작할 때 로드되지 않아 커밋 직전 지시에 들어가지 않는다. `/verify`가 하위 폴더에 기록했으면 루트로 옮긴다. `scripts/check.sh`는 린트·타입 검사처럼 빠른 것을, verify는 앱의 동작을 본다.
 
 ## While you are away
 
 여러 단위를 맡기고 자리를 비울 때 준비할 것이다.
 
-- **merge할 주체:** Claude는 직접 merge하지 않는다. repo에 자동 merge 규칙(CI와 리뷰가 통과하면 merge)이 없으면 첫 PR에서 기다린다. deny 규칙은 명령 글자만 보므로, main을 실제로 지키는 것은 GitHub의 브랜치 보호와 필수 status check다.
-- **승인:** 맡길 단위의 spec을 미리 한꺼번에 승인한다.
+- **merge할 주체:** Claude는 직접 merge하지 않는다. CI와 리뷰가 통과하면 merge하는 workflow가 repo에 없으면, 앞 PR에 의존하지 않는 단위까지만 하고 멈춘다. deny 규칙은 명령 글자만 보므로, GitHub에서 main에 PR과 CI 통과를 필수로 하고 관리자에게도 적용한다.
+- **승인:** 맡길 단위의 spec을 미리 한꺼번에 승인한다. 데이터 마이그레이션, 인증, 결제 단위는 plan 승인에서 멈추므로 plan까지 미리 승인하거나 빼고 맡긴다.
 - **컴퓨터:** 절전을 끄고 세션을 열어 둔다.
-- **맡기는 말:** 아래처럼 보내고, 이어서 `/goal <끝난 상태>`를 정하면 중간 보고만 하고 멈추는 것을 막는다.
+- **맡기는 말:** `/clear` 뒤 아래처럼 보낸다. `/goal`은 조건을 채울 때까지 다음 턴을 이어 가게 해, 중간 보고만 하고 멈추는 일을 줄인다.
 
 ```text
-1~3번 단위를 이어서 해 줘. 나는 자리에 없으니 작은 결정은 직접 하고 기록해 줘.
+/goal 1~3번 단위의 PR이 모두 merge됐다. 또는 남은 단위가 모두 막혀서 무엇이 막는지 보고했다.
+나는 자리에 없으니 작은 결정은 직접 하고 기록해 줘.
 필요한 것에 접근할 수 없거나 테스트가 잘못된 것 같으면, 한 데까지 push하고 무엇이 막는지 남겨 줘.
 ```
 
@@ -136,14 +137,13 @@ core/templates/project/       install.sh --project가 repo에 만드는 파일
 hosts/claude, hosts/codex/    도구별 설정 (agy는 core를 연결만 함)
 install.sh                    --host: 컴퓨터 설치, --project [--local]: repo 적용
 .githooks/pre-commit          커밋되는 SKILL.md 검사
-.github/workflows/            skill-eval.yml, os-smoke.yml
+.github/workflows/            os-smoke.yml
 tests/smoke.sh                install.sh·훅·git 훅 스모크 테스트 (os-smoke.yml이 실행, 로컬: bash tests/smoke.sh)
-harness-evals/                하네스 평가 기록
 docs/DESIGN.md                구성안 (규칙과 근거)
 docs/SOURCES.md               구성안의 출처 목록
 ```
 
 ## Checks
 
-- **skill eval:** `bash core/scripts/run-skill-eval.sh core/skills/<이름>`. 임시 git 저장소에서 skill이 있을 때와 없을 때 `claude -p`를 한 번씩 실행하고 `eval-results/<skill>/summary.md`에 남긴다. 판정은 사람이 한다. CI(`skill-eval.yml`)는 저장소 변수 `SKILL_EVAL_ENABLED`로 켜며, PR에서는 바뀐 skill을, 매주 월요일에는 모든 skill을 돌린다.
+- **skill eval:** `bash core/scripts/run-skill-eval.sh core/skills/<이름>`. 임시 git 저장소에서 skill이 있을 때와 없을 때 `claude -p`를 한 번씩 실행하고 `eval-results/<skill>/summary.md`에 남긴다. 판정은 사람이 한다. 같은 이름의 skill이 `~/.claude/skills`에 설치돼 있으면 "없을 때"에도 그 skill이 쓰이므로, 비교하려면 설치하지 않은 환경에서 돌린다.
 - **OS 확인:** `os-smoke.yml`이 push마다 Windows·macOS에서 `tests/smoke.sh`로 `install.sh`, 훅, git 훅을 실행한다. 같은 테스트를 로컬에서 `bash tests/smoke.sh`로 돌릴 수 있다(진짜 HOME은 건드리지 않음). Actions에서 `with_claude`를 체크해 수동 실행하면 Claude Code를 실제로 띄워 훅 호출을 확인한다(시크릿 `CLAUDE_CODE_OAUTH_TOKEN` 필요, 구독 사용량을 씀).

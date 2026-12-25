@@ -36,7 +36,7 @@ install() {
   jq '.model="opus" | .permissions.defaultMode="acceptEdits" | .permissions.deny=["Read(./mine)"] | .hooks.SessionStart += [{"hooks":[{"type":"command","command":"herdr-hook"}]}] | .hooks.PreCompact[0].hooks[0].command="bash \"$HOME/.claude/hooks/pre-compact.sh\" --old"' "$C" > "$C.t" && mv "$C.t" "$C"
   bash "$H/install.sh" --host claude > "$W/o.txt"; grep -q '아직 쓰지 않았다' "$W/o.txt" || { echo "FAIL: --yes 없이 설정을 씀"; exit 1; }
   bash "$H/install.sh" --host claude --yes > "$W/o.txt"
-  jq -e '.model=="opus" and .permissions.defaultMode=="acceptEdits" and (.permissions.deny|index("Read(./mine)")!=null and index("Bash(git clean *)")!=null)
+  jq -e '.model=="opus" and .permissions.defaultMode=="acceptEdits" and (.permissions.deny|index("Read(./mine)")!=null and index("Bash(git clean *)")!=null and index("Read(~/.ssh/**)")!=null)
     and ([.hooks.SessionStart[].hooks[].command]|length==2 and any(.=="herdr-hook")) and ([.hooks.PreCompact[].hooks[].command]|length==1 and (.[0]|endswith("--old")|not))' "$C" >/dev/null || { echo "FAIL: 사용자 설정 병합"; cat "$C"; exit 1; }
   bash "$H/install.sh" --host claude --yes | grep '백업' && { echo "FAIL: 병합 뒤 다시 실행했는데 백업이 생김"; exit 1; }
   # 예전 버전이 건 skill 검사 훅과 .state 쓰기 허용은 설정에서 빠지고, 링크도 지워진다. --yes 없이는 둘 다 그대로다
@@ -170,9 +170,11 @@ project() {
   { grep -qxF '| old-1-a | a & b \\| c | - | 완료 |' intent/old.md && grep -qx '### 메모' intent/old.md && grep -qx '목표' intent/old.md && ! grep -q '^# old 단위' intent/old.md && allcr intent/crlf.md && [ "$(tr -dc '\r' < intent/old.md | wc -c)" -eq 0 ]; } || { echo "FAIL: intent 단위 표"; cat intent/old.md intent/crlf.md; exit 1; }
   git switch -qc old-1-a; o=$(jq -n --arg cwd "$(nat "$PWD")" '{source:"clear",cwd:$cwd}' | bash "$HOME/.claude/hooks/session-start.sh"); echo "$o" | grep -qF '단위 진행: 1/2 완료' || { echo "FAIL: 옮긴 뒤 단위 진행"; echo "$o"; exit 1; }
   s1=$(cat intent/*.md spec/*.md | cksum); bash "$H/install.sh" --project > "$W/o.txt"; { [ "$s1" = "$(cat intent/*.md spec/*.md | cksum)" ] && ! grep -q '옮김' "$W/o.txt"; } || { echo "FAIL: units를 옮긴 뒤 다시 실행했는데 바뀜"; exit 1; }
-  # verify skill 안내: 없으면 알리고, 하위 폴더에라도 있으면 알리지 않는다
+  # verify skill 안내: 하위 폴더에만 있으면 알리고, 루트에 있으면 알리지 않는다
   grep -q 'verify skill이 없다' "$W/o.txt" || { echo "FAIL: verify skill 안내"; exit 1; }
-  mkdir -p apps/web/.claude/skills/verify; echo x > apps/web/.claude/skills/verify/SKILL.md; git add -A
+  mkdir -p apps/web/.claude/skills/verify .claude/skills/verify; echo x > apps/web/.claude/skills/verify/SKILL.md; git add -A
+  bash "$H/install.sh" --project > "$W/o.txt"; grep -q 'verify skill이 없다' "$W/o.txt" || { echo "FAIL: 하위 폴더에만 있는데 안내하지 않음"; exit 1; }
+  echo x > .claude/skills/verify/SKILL.md
   bash "$H/install.sh" --project | grep -q 'verify skill이 없다' && { echo "FAIL: verify skill이 있는데 안내함"; exit 1; }
   cd "$R/l" && git init -q -b main && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m i
   git remote add origin https://github.com/team/app.git

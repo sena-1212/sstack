@@ -8,6 +8,8 @@
       "Read(secrets/**)",
       "Read(*.pem)",
       "Read(*.key)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
       "Bash(git * --hard*)",
       "Bash(git checkout -- *)",
       "Bash(git stash drop *)",
