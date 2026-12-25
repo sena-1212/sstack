@@ -13,7 +13,7 @@ disable-model-invocation: true
 - 질문: 사용자가 준 질문. 없으면 무엇을 물을지 사용자에게 묻는다.
 
 ## 절차
-1. 작업 이름을 구한다: `bash ~/agent-harness/core/scripts/work-docs.sh --name`의 출력이다. 작업 문서 폴더(`bash ~/agent-harness/core/scripts/work-docs.sh`의 출력)에서 있는 작업 문서의 경로를 모은다: `spec/`·`plan/` 아래 `<작업 이름>.md`, 그리고 intent(spec 첫 줄에 상위 경로가 있으면 그 intent·units, 없으면 `intent/<작업 이름>.md`).
+1. 작업 이름을 구한다: `bash ~/agent-harness/core/scripts/work-docs.sh --name`의 출력이다. 작업 문서 폴더(`bash ~/agent-harness/core/scripts/work-docs.sh`의 출력)에서 있는 작업 문서의 경로를 모은다: `spec/`·`plan/` 아래 `<작업 이름>.md`, 그리고 intent(spec 첫 줄에 상위 경로가 있으면 그 intent, 없으면 `intent/<작업 이름>.md`).
 2. 프롬프트를 만든다: "다음 문서를 읽고 질문에 답하라. 파일을 고치지 말고 답만 한다. 문서: <경로들>. 질문: <질문>"
 3. repo 루트에서 대상 CLI를 부른다. 프롬프트는 따옴표로 감싼 인자 하나로 넘긴다.
    - codex: `codex exec "<프롬프트>"` (기본 read-only 샌드박스를 그대로 쓴다. `--sandbox` 옵션을 붙이지 않는다)

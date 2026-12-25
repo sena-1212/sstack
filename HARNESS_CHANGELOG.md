@@ -42,3 +42,4 @@
 - `2026-12-25 | 사용자 설정 deny에 ~/.ssh, ~/.aws 읽기 추가 | 이유: 공식 블로그 권고, 샌드박스는 Read 도구를 막지 않음 | 예상: 키 파일이 대화에 들어가지 않음 | 결과: | 모델: claude-opus-5-6`
 - `2026-12-25 | .env.example, .env.sample, .env.template은 읽을 수 있게 함 | 이유: Read(.env.*)가 값이 없는 예시 파일까지 막았음. Best practices는 Claude에게 .env.example을 보게 함 | 예상: 환경 변수를 물어보거나 추측하는 일 감소 | 결과: | 모델: claude-opus-5-6`
 - `2026-12-25 | README 흐름에 /code-review 추가 | 이유: check-spec은 spec 대조만 하는데, 코드를 쓰지 않은 Claude의 버그 리뷰를 12월 공식 글과 Boris Cherny가 권함 | 예상: PR 전에 버그를 더 찾음 | 결과: | 모델: claude-opus-5-6`
+- `2026-12-25 | 예전 units 파일을 intent로 옮기고 읽던 코드를 뺌 | 이유: 쓰던 repo(liftoff)가 12-23에 모두 옮겨져 더 쓰이지 않음 | 예상: 잃는 것 없음. 옮기지 않은 repo가 나오면 5f77266의 install.sh --project로 옮김 | 결과: | 모델: claude-opus-5-6`

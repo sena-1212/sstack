@@ -12,9 +12,9 @@ if [ "$src" = compact ] || [ "$src" = clear ]; then
   [ "$base" = "$root" ] && loc="" || loc="$base/"                            # repo 밖(--local)이면 절대 경로로 보여 준다
   name=$(bash "$HOME/agent-harness/core/scripts/work-docs.sh" --name "$root") || exit 0   # detached HEAD
   sp="$base/spec/$name.md"; pl="$base/plan/$name.md"
-  # 여러 PR로 나눈 기능이면 spec 첫 줄들에 상위 intent 경로가 있다(예전 작업이면 units 경로도). 없으면 같은 이름의 intent를 쓴다.
+  # 여러 PR로 나눈 기능이면 spec 첫 줄들에 상위 intent 경로가 있다. 없으면 같은 이름의 intent를 쓴다.
   up() { [ -f "$sp" ] && head -n 5 "$sp" | tr -d '\r' | grep -oE "$1/[^ \`,]+\.md" | head -n1; }
-  it=$(up intent); it=${it:-intent/$name.md}; un=$(up units)
+  it=$(up intent); it=${it:-intent/$name.md}
   if [ ! -f "$base/$it" ] && [ ! -f "$sp" ] && [ ! -f "$pl" ]; then
     [ "$src" = clear ] && exit 0                                             # 비운 뒤에는 문서가 있을 때만 알린다
     def=$(git -C "$root" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null); def=${def#origin/}
@@ -23,7 +23,7 @@ if [ "$src" = compact ] || [ "$src" = clear ]; then
   fi
   # 다른 하네스처럼 현재 위치(진행·다음 할 일·목표 한 줄)와 문서 경로만 넣고, 문서 본문은 넣지 않는다.
   # plan mode의 plan은 Claude Code가 compaction 뒤 디스크에서 다시 넣는다(공식 문서).
-  docs=""; for k in "intent $it" "units $un" "spec spec/$name.md" "plan plan/$name.md"; do   # 있는 문서만 적는다
+  docs=""; for k in "intent $it" "spec spec/$name.md" "plan plan/$name.md"; do   # 있는 문서만 적는다
     set -- $k; [ -n "${2:-}" ] && [ -f "$base/$2" ] && docs="${docs:+$docs, }$1 ${loc}$2"
   done
   echo "현재 작업은 $name 이다. 작업 문서 본문은 지금 대화에 없다. 문서: $docs. 문서끼리 다르면 승인된 spec이 우선이다."
@@ -36,10 +36,8 @@ if [ "$src" = compact ] || [ "$src" = clear ]; then
     next=$(printf '%s\n' "$items" | grep -m1 -E '\[ \]' | sed -E 's/^- \[ \][[:space:]]*//')
     [ "$total" -gt 0 ] && echo "plan 진행: $done_n/$total 항목 체크됨.${next:+ 체크되지 않은 첫 항목: ${next:0:300}}"
   fi
-  # 단위 표는 intent의 '## 단위' 섹션에 있다. 예전 작업은 units/<기능>.md에 있다.
-  tbl=""
-  if [ -n "$un" ] && [ -f "$base/$un" ]; then tbl=$(tr -d '\r' < "$base/$un")
-  elif [ -f "$base/$it" ]; then tbl=$(awk '{sub(/\r$/,"")} /^## 단위/{p=1;next} /^## /{p=0} p' "$base/$it"); fi
+  # 단위 표는 intent의 '## 단위' 섹션에 있다.
+  tbl=""; if [ -f "$base/$it" ]; then tbl=$(awk '{sub(/\r$/,"")} /^## 단위/{p=1;next} /^## /{p=0} p' "$base/$it"); fi
   if printf '%s\n' "$tbl" | grep -qE '^[[:space:]]*\|'; then
     # 표의 상태 칸(4번째)을 앞뒤 공백을 떼고 센다. 처음 두 줄은 머리글과 구분선이다. 칸 안의 \|는 구분자가 아니므로 먼저 지운다.
     # LC_ALL=C: macOS awk는 문자열 비교에 로캘 정렬을 써서 UTF-8 로캘에서 '완료'와 '진행'을 같다고 본다(CI macOS에서 확인)
