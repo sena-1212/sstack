@@ -204,6 +204,8 @@ if [ -n "$project" ]; then
   move_units .
   if git remote | grep -q . && [ -z "$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)" ]; then echo "  origin/HEAD가 없다: git remote set-head origin -a"; fi
   [ -z "$empty" ] || echo "  scripts/check.sh가 비어 있어 Stop 훅이 아무것도 검사하지 않는다. 이 repo의 빠른 검사 명령(약 2분 안에 끝나고 DB·Docker 없이 도는 것)을 정해 채운다: ~/agent-harness/install.sh --project --check '<명령>' --check '<명령>'"
+  # repo의 verify skill: Claude Code가 커밋하기 전에 실행하게 되어 있다(공식 문서 Skills). 앱마다 띄우는 방법이 달라 빈 틀을 만들지 않고 알리기만 한다.
+  if [ ! -e .claude/skills/verify/SKILL.md ] && [ -z "$(git ls-files -- '*/.claude/skills/verify/SKILL.md')" ]; then echo "  verify skill이 없다. 앱을 실제로 띄워 확인하는 방법을 적어 두면 Claude가 커밋 전에 스스로 확인한다. 맡길 문구는 ~/agent-harness/README.md의 'Verify skill'에 있다."; fi
   [ -n "$fx" ] && chx="git update-index --chmod=+x$fx; "
   echo "  만든 파일을 확인하고 커밋한다: git add -A; ${chx:-}git commit -m \"Add sstack project files\""
   echo "완료."; exit 0
@@ -227,18 +229,10 @@ case "$host" in
     for r in "$H"/hosts/claude/rules/*.md; do [ -e "$r" ] && link "$r" "$HOME/.claude/rules/$(basename "$r")"; done
     link "$H/core/hooks/session-start.sh" "$HOME/.claude/hooks/session-start.sh"
     link "$H/core/hooks/pre-compact.sh"   "$HOME/.claude/hooks/pre-compact.sh"
-    link "$H/core/scripts/check-skill.py" "$HOME/.claude/hooks/check-skill.py"
-    # OS·Python에 맞춘 settings.json을 만든 뒤 복사한다.
-    py=""
-    for c in python3 python; do "$c" -c 'import yaml' >/dev/null 2>&1 && { py=$c; break; }; done
-    [ -n "$py" ] || echo "주의: PyYAML이 있는 Python을 찾지 못했다. skill 검사 훅이 동작하지 않는다 (python -m pip install pyyaml)." >&2
     # --local repo의 작업 문서 폴더(~/.sstack)를 작업 폴더 밖 접근 허용 목록에 둔다. 경로는 이 컴퓨터의 절대 경로로 적는다.
     mkdir -p "$HOME/.sstack/projects"; sd="$HOME/.sstack"; [ -n "$win" ] && sd=$(cygpath -m "$sd")
     tmp=$(mktemp)
-    jq --arg py "${py:-python3}" --arg sd "$sd" '
-      .hooks.PostToolUse[0].hooks[].command |= sub("^python3 "; $py + " ")
-      | .permissions.additionalDirectories = [$sd]
-    ' "$H/hosts/claude/settings.json" > "$tmp"
+    jq --arg sd "$sd" '.permissions.additionalDirectories = [$sd]' "$H/hosts/claude/settings.json" > "$tmp"
     # 이미 설정이 있으면 sstack이 맡은 항목만 합친다. 목록은 빠진 것만 더하고, 값은 없을 때만 넣고, 훅은 sstack 것만 새것으로 바꾼다.
     cur="$HOME/.claude/settings.json"
     if [ -e "$cur" ]; then
@@ -249,7 +243,7 @@ case "$host" in
         $t[0] as $n | . as $c
         | .permissions.deny = uni($c.permissions.deny; $n.permissions.deny)
         | .permissions.additionalDirectories = uni($c.permissions.additionalDirectories; $n.permissions.additionalDirectories)
-        | .sandbox.filesystem.allowWrite = uni($c.sandbox.filesystem.allowWrite; $n.sandbox.filesystem.allowWrite)
+        | .sandbox.filesystem.allowWrite = (uni($c.sandbox.filesystem.allowWrite; $n.sandbox.filesystem.allowWrite) - ["~/agent-harness/.state"])   # 예전 버전이 넣은 값
         | (if $c.permissions.defaultMode == null then .permissions.defaultMode = $n.permissions.defaultMode else . end)
         | (if $c.sandbox.enabled == null then .sandbox.enabled = $n.sandbox.enabled else . end)
         | (if $c.showClearContextOnPlanAccept == null then .showClearContextOnPlanAccept = $n.showClearContextOnPlanAccept else . end)
@@ -265,6 +259,8 @@ case "$host" in
       rm -f "$m"
     fi
     copy_config "$tmp" "$cur"; rm -f "$tmp"
+    # 예전 버전이 건 skill 검사 훅의 링크. 설정이 더 부르지 않을 때만 지운다.
+    old="$HOME/.claude/hooks/check-skill.py"; if [ -L "$old" ] && ! grep -q 'check-skill[.]py' "$cur"; then rm -f "$old" && echo "  지움: $old (더 쓰지 않는 훅)"; fi
     ;;
   codex)
     link "$H/core/AGENTS.md" "$HOME/.codex/AGENTS.md"
@@ -281,5 +277,4 @@ case "$host" in
 esac
 
 git -C "$H" config core.hooksPath .githooks && echo "  하네스 저장소 git 훅: .githooks"
-mkdir -p "$H/.state"   # 점검 상태 폴더. Linux 샌드박스의 allowWrite는 있는 경로에만 적용된다
 echo "완료."

@@ -23,8 +23,7 @@
     "filesystem": {
       "allowWrite": [
         "~/.codex",
-        "~/.gemini/antigravity-cli",
-        "~/agent-harness/.state"
+        "~/.gemini/antigravity-cli"
       ]
     }
   },
@@ -47,23 +46,6 @@
           {
             "type": "command",
             "command": "bash \"$HOME/.claude/hooks/pre-compact.sh\""
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "if": "Edit(**/SKILL.md)",
-            "command": "python3 \"$HOME/.claude/hooks/check-skill.py\" --hook"
-          },
-          {
-            "type": "command",
-            "if": "Write(**/SKILL.md)",
-            "command": "python3 \"$HOME/.claude/hooks/check-skill.py\" --hook"
           }
         ]
       }

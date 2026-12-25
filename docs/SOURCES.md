@@ -37,6 +37,7 @@
 | D29 | Claude Opus 5.6 migration guide — https://platform.claude.com/docs/en/models/opus-5-6/migration-guide |
 | D30 | Prompting best practices (단계 나열보다 목표, 순서나 완전성이 중요할 때만 번호 단계, Opus 5에서는 자기 검증 지시를 뺌). Prompting Claude Opus 5는 서브에이전트로 검증하라는 지시와 하네스의 별도 검증 단계도 빼라고 한다(https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5) — https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices |
 | D31 | Agent SDK: Claude Code features (`settingSources`를 빼면 CLI와 같은 사용자·프로젝트·로컬 설정을 읽음, settings.json 훅도 실행) — https://code.claude.com/docs/en/agent-sdk/claude-code-features |
+| D32 | Claude Projects (클라우드 thread는 repo의 CLAUDE.md와 skill은 읽고 훅·권한 규칙·`~/.claude`는 읽지 않음, 2026-12-25 확인) — https://code.claude.com/docs/en/claude-projects |
 
 ## Anthropic · OpenAI · Google 자료
 | 코드 | 자료 |
@@ -53,6 +54,7 @@
 | A10 | Rethinking Claude Code best practices (Lydia Hallie, Claude Code 공식 블로그, 2026-12-16: Stop 훅과 `scripts/check.sh`, 종료 코드 2, 세 번 뒤 포기, 되돌릴 수 없는 명령 deny, 검사 파일 Edit deny, 작은 결정은 직접 내리기, 반복 버그를 테스트·린트·REVIEW.md로) — https://claude.dev/blog/rethinking-claude-code-best-practices/ |
 | A11 | Getting the most out of Opus 5.6 (Addy Osmani, Claude Code 공식 블로그, 2026-12-21: 목표와 채점 방법을 주고 방법은 열어 둠, 스케치·스크린샷을 직접 줌, 자료끼리 안 맞는 곳을 묻기, 테스트 횟수 정하기, 요청한 일만 하기, 다른 에이전트를 그대로 따르지 않기) — https://claude.dev/blog/getting-the-most-out-of-opus-5-6/ |
 | A12 | Unhobbling agent harnesses (Lance Martin, Claude Code 공식 블로그, 2026-12-08: 끝난 작업을 완료 기준으로 확인, 겹치는 검증 지시와 중간 품질 검토는 뺌, 순서나 완전성이 중요하지 않으면 단계를 적지 않음, 실패는 구체적으로 돌려보내고 재시도 횟수를 제한) — https://claude.dev/blog/unhobbling-agent-harnesses/ |
+| A13 | Our PRs doubled every 45 days (Mohamed Hegazy, Claude Code 공식 블로그, 2026-12-08: 위험이 낮은 변경은 정책과 리뷰 결과로 사람 승인 없이 merge, PR Steward는 승인·merge하지 않음) — https://claude.dev/blog/our-prs-doubled-every-45-days/ |
 | O1 | Inside the Codex sandbox (Michael Bolin, OpenAI, 2026-11-18) — `blogs/2026-11-18_openai-michael-bolin_inside-the-codex-sandbox.md` |
 | O2 | Codex 공식 문서: Agent approvals & security, Auto-review — https://learn.chatgpt.com/docs/agent-approvals-security, https://learn.chatgpt.com/docs/sandboxing/auto-review |
 | O3 | Codex compaction 프롬프트 — `repos/openai__codex` `codex-rs/prompts/templates/compact/prompt.md` |
@@ -130,6 +132,7 @@
 | T7 | Legare Kerrison (IBM), Context-Aware Coding (2026-11-02) — `EkdIZXDnRK8.md` |
 | T9 | Lydia Hallie (Anthropic), Rethinking Claude Code Best Practices (2026-11-11) — `../transcripts/vlfCjWuv4es.md` |
 | T10 | Boris Cherny · Lex Fridman Podcast 507화 (2026-12-20) 발췌: plan mode를 쓰지 않음, 역할별 서브에이전트 파일은 낡은 방식, 단순한 방식이 대체로 이김, 다른 Claude가 리뷰·보안 검사 — https://www.youtube.com/watch?v=5jTPfN9LUtU (원장코딩의 10분 발췌본을 읽음, 원본 전체는 읽지 않음) |
+| T11 | Boris Cherny X 스레드 "This is how I use Claude Code today" 1~12 (2026-12-24 KST: Projects와 클라우드, auto mode, repo마다 `verify` skill, 매주 정기 작업, 목표만 말하기, 원칙·위협 모델 문서, 리뷰·승인 자동화, 더 큰 일 맡기기) — https://x.com/bcherny/status/2135821781680509089 |
 | E2 | Warp 발표의 skill 점검 루프 — `../transcripts/pz74r-4dGfQ.md` |
 | E3 | Cursor 발표의 guardrail 제거 — `../transcripts/7Y4sbZgBdnc.md` |
 

@@ -29,8 +29,6 @@ install() {
   [ -f "$HOME/.claude/skills/spec/SKILL.md" ] || { echo "FAIL: skill 링크가 원본을 가리키지 않음"; exit 1; }
   [ -L "$HOME/.claude/CLAUDE.md" ] && [ -f "$HOME/.claude/CLAUDE.md" ] || { echo "FAIL: CLAUDE.md 파일 링크"; exit 1; }
   jq -e '.sandbox.enabled == true and (.sandbox | has("failIfUnavailable") | not)' "$HOME/.claude/settings.json" >/dev/null || { echo "FAIL: sandbox 설정"; exit 1; }
-  py=$(jq -r '.hooks.PostToolUse[0].hooks[0].command' "$HOME/.claude/settings.json" | cut -d' ' -f1)
-  "$py" -c 'import yaml' || { echo "FAIL: 훅의 Python 명령($py)으로 yaml을 못 읽음"; exit 1; }
   out=$(bash "$H/install.sh" --host claude --yes)
   echo "$out" | grep -q '백업' && { echo "FAIL: 다시 실행했는데 백업이 생김"; echo "$out"; exit 1; }
   # 다른 도구(herdr 등)의 훅과 사용자가 정한 값은 남기고, sstack 훅은 하나만 있어야 한다
@@ -41,11 +39,16 @@ install() {
   jq -e '.model=="opus" and .permissions.defaultMode=="acceptEdits" and (.permissions.deny|index("Read(./mine)")!=null and index("Bash(git clean *)")!=null)
     and ([.hooks.SessionStart[].hooks[].command]|length==2 and any(.=="herdr-hook")) and ([.hooks.PreCompact[].hooks[].command]|length==1 and (.[0]|endswith("--old")|not))' "$C" >/dev/null || { echo "FAIL: 사용자 설정 병합"; cat "$C"; exit 1; }
   bash "$H/install.sh" --host claude --yes | grep '백업' && { echo "FAIL: 병합 뒤 다시 실행했는데 백업이 생김"; exit 1; }
+  # 예전 버전이 건 skill 검사 훅과 .state 쓰기 허용은 설정에서 빠지고, 링크도 지워진다. --yes 없이는 둘 다 그대로다
+  ln -s "$H/core/scripts/check-skill.py" "$HOME/.claude/hooks/check-skill.py" 2>/dev/null || true
+  jq '.sandbox.filesystem.allowWrite += ["~/agent-harness/.state","~/mine"] | .hooks.PostToolUse=[{"matcher":"Edit|Write","hooks":[{"type":"command","command":"python3 \"$HOME/.claude/hooks/check-skill.py\" --hook"}]},{"matcher":"Edit","hooks":[{"type":"command","command":"my-format"}]}]' "$C" > "$C.t" && mv "$C.t" "$C"
+  bash "$H/install.sh" --host claude >/dev/null; [ -e "$HOME/.claude/hooks/check-skill.py" ] || { echo "FAIL: 설정이 아직 부르는 훅의 링크를 지움"; exit 1; }
+  bash "$H/install.sh" --host claude --yes >/dev/null
+  { jq -e '[.hooks.PostToolUse[].hooks[].command]==["my-format"] and (.sandbox.filesystem.allowWrite|index("~/mine")!=null and index("~/agent-harness/.state")==null)' "$C" >/dev/null && [ ! -L "$HOME/.claude/hooks/check-skill.py" ]; } || { echo "FAIL: 예전 skill 검사 훅 정리"; cat "$C"; ls -la "$HOME/.claude/hooks"; exit 1; }
   bash "$H/install.sh" --host codex --yes
   bash "$H/install.sh" --host agy
   [ -f "$HOME/.agents/skills/spec/SKILL.md" ] && [ -f "$HOME/.gemini/config/skills/spec/SKILL.md" ] || { echo "FAIL: codex/agy skill 링크"; exit 1; }
   if bash "$H/install.sh" --host </dev/null; then echo "FAIL: 인자 없는 --host가 성공함"; exit 1; fi
-  [ -d "$H/.state" ] || { echo "FAIL: .state 폴더"; exit 1; }
   echo "OK install"
 }
 
@@ -59,8 +62,8 @@ hooks() {
   for want in 'intent intent/feat-x.md' '목표: 가입한 사람만 로그인한다' '1/2 항목 체크됨' '체크되지 않은 첫 항목: 2. 나'; do
     echo "$out" | grep -qF -- "$want" || { echo "FAIL: compact 출력에 '$want' 없음"; echo "$out"; exit 1; }
   done
-  out=$(jq -n --arg cwd "$(nat "$R")" '{cwd:$cwd}' | bash "$HOME/.claude/hooks/pre-compact.sh")
-  echo "$out" | grep -q 'spec/feat-x.md' || { echo "FAIL: pre-compact"; echo "$out"; exit 1; }
+  out=$(echo '{}' | bash "$HOME/.claude/hooks/pre-compact.sh")
+  echo "$out" | grep -q '금지 사항' || { echo "FAIL: pre-compact"; echo "$out"; exit 1; }
   # 여러 PR로 나눈 기능: 브랜치 이름과 단위 이름이 달라도 --set-name으로 연결하면 단위 문서를 찾는다
   git checkout -qb feat/u1
   printf '| 단위 | 범위 | 의존 | 상태 |\n|---|---|---|---|\n| big-1-a | a | - |완료|\n| big-2-b | b | big-1-a | 진행 |\n' > units/big.md
@@ -94,39 +97,15 @@ hooks() {
   git checkout -qb no-docs; out=$(jq -n --arg cwd "$(nat "$R")" '{source:"clear",cwd:$cwd}' | bash "$HOME/.claude/hooks/session-start.sh")
   [ -z "$out" ] || { echo "FAIL: 문서가 없는데 clear에서 출력함: $out"; exit 1; }
   git checkout -q worktree-feat/x
-  printf '2026-10-01\r\nmodel-x\r\n' > "$H/.state/last-audit"; rm -f "$H/.state/audit-notified"
-  got=""
-  for d in 2026-12-01 2026-12-02 2026-12-03 2026-12-04 2026-12-10 2026-12-11; do
-    o=$(echo '{"source":"startup","model":"model-x"}' | HARNESS_TODAY=$d bash "$HOME/.claude/hooks/session-start.sh")
-    printf '%s' "$o" | jq -e .systemMessage >/dev/null 2>&1 && got="${got}1" || got="${got}0"   # 사용자 알림만 센다
-  done
-  [ "$got" = 110101 ] || { echo "FAIL: 다시 알리기 간격 기대 110101, 실제 $got"; exit 1; }
-  rm -f "$H/.state/audit-notified"
-  o=$(echo '{"source":"startup","model":"model-y"}' | HARNESS_TODAY=2026-10-02 bash "$HOME/.claude/hooks/session-start.sh")
-  echo "$o" | jq -r .systemMessage | grep -q 'model-x → model-y' || { echo "FAIL: 모델 변경 알림 문구: $o"; exit 1; }
-  rm -f "$H/.state/audit-notified"                             # 터미널이 아닌 앱에서는 에이전트에게 알림을 전하게 한다
-  o=$(echo '{"source":"startup","model":"model-y"}' | CLAUDE_CODE_ENTRYPOINT=t3-code HARNESS_TODAY=2026-10-02 bash "$HOME/.claude/hooks/session-start.sh")
-  c=$(printf '%s' "$o" | jq -r .hookSpecificOutput.additionalContext); case "$c" in *"첫 답 끝에"*) ;; *) echo "FAIL: 앱 세션의 점검 알림: $c"; exit 1 ;; esac
-  rm -f "$H/.state/last-audit" "$H/.state/audit-notified"      # 첫 실행: 기록 파일이 없을 때만 알림 없이 기준을 적는다
-  o=$(echo '{"source":"startup","model":"model-x"}' | HARNESS_TODAY=2026-12-01 bash "$HOME/.claude/hooks/session-start.sh")
-  [ -z "$o" ] || { echo "FAIL: 첫 실행에서 알림이 뜸: $o"; exit 1; }
-  [ "$(tr -d '\r' < "$H/.state/last-audit" | paste -sd' ' -)" = "2026-12-01 model-x" ] || { echo "FAIL: 첫 실행 기준 기록"; cat "$H/.state/last-audit"; exit 1; }
-  printf '2026-11-25\r\n' > "$H/.state/last-audit"                  # 모델 없이 시작했던 기록: 모델만 더하고 날짜는 그대로
-  o=$(echo '{"source":"startup","model":"model-x"}' | HARNESS_TODAY=2026-12-01 bash "$HOME/.claude/hooks/session-start.sh")
-  [ -z "$o" ] || { echo "FAIL: 모델 추가 때 알림이 뜸: $o"; exit 1; }
-  [ "$(tr -d '\r' < "$H/.state/last-audit" | paste -sd' ' -)" = "2026-11-25 model-x" ] || { echo "FAIL: 모델 추가 기록"; cat "$H/.state/last-audit"; exit 1; }
-  printf '%s\r\nmodel-x\r\n' "$(date +%F)" > "$H/.state/last-audit"; rm -f "$H/.state/audit-notified"
-  out=$(echo '{"source":"startup","model":"model-x"}' | bash "$HOME/.claude/hooks/session-start.sh")
-  [ -z "$out" ] || { echo "FAIL: CRLF 점검 기록에서 알림이 뜸: $out"; exit 1; }
-  printf '2026-01-01\nmodel-x\n' > "$H/.state/last-audit"; echo model-y > "$H/.state/last-model"
-  HOME="$HOME" bash "$H/core/scripts/audit-done.sh" >/dev/null
-  [ "$(tail -n1 "$H/.state/last-audit")" = model-y ] || { echo "FAIL: audit-done 모델 기록"; cat "$H/.state/last-audit"; exit 1; }
-  out=$(echo '{"source":"startup","model":"model-y"}' | bash "$HOME/.claude/hooks/session-start.sh")
-  [ -z "$out" ] || { echo "FAIL: audit-done 뒤에도 알림이 뜸: $out"; exit 1; }
-  mkdir -p "$R/bad" && printf -- '---\nname: Bad_Name\ndescription: x\n---\n' > "$R/bad/SKILL.md"
-  py=$(jq -r '.hooks.PostToolUse[0].hooks[0].command' "$HOME/.claude/settings.json" | cut -d' ' -f1)
-  set +e; jq -n --arg f "$(nat "$R/bad/SKILL.md")" '{tool_input:{file_path:$f}}' | "$py" "$HOME/.claude/hooks/check-skill.py" --hook; rc=$?; set -e
-  [ "$rc" = 2 ] || { echo "FAIL: check-skill 훅 종료 코드 $rc"; exit 1; }
+  # 처음 보는 모델이면 한 번만 알린다. 첫 실행은 기준만 적고, 예전 점검 기록(CRLF)의 모델은 이어받는다
+  S="$H/.state"; rm -rf "$S"
+  ss() { jq -n --arg m "$1" '{source:"startup",model:$m}' | env -u CLAUDE_CODE_ENTRYPOINT ${2:+CLAUDE_CODE_ENTRYPOINT=$2} bash "$HOME/.claude/hooks/session-start.sh"; }
+  o="$(ss model-x)$(ss 'model-x[1m]')$(ss '')"; [ -z "$o" ] || { echo "FAIL: 첫 실행이나 같은 모델에서 알림이 뜸: $o"; exit 1; }
+  ss model-y | jq -r .systemMessage | grep -q 'model-x → model-y' || { echo "FAIL: 새 모델 알림"; exit 1; }
+  o="$(ss model-y)$(ss model-x)"; [ -z "$o" ] || { echo "FAIL: 본 적 있는 모델에서 다시 알림: $o"; exit 1; }
+  c=$(ss model-z t3-code | jq -r .hookSpecificOutput.additionalContext); case "$c" in *"첫 답 끝에"*) ;; *) echo "FAIL: 앱 세션의 알림: $c"; exit 1 ;; esac
+  rm -rf "$S"; mkdir -p "$S"; printf '2026-10-01\r\nmodel-a\r\nmodel-b\r\n' > "$S/last-audit"; echo model-c > "$S/last-model"
+  [ -z "$(ss model-a)" ] && ss model-c | jq -r .systemMessage | grep -q 'model-b → model-c' && [ ! -e "$S/last-audit" ] || { echo "FAIL: 예전 점검 기록 이어받기"; ls "$S"; cat "$S/seen-models"; exit 1; }
   echo "OK hooks"
 }
 
@@ -191,6 +170,10 @@ project() {
   { grep -qxF '| old-1-a | a & b \\| c | - | 완료 |' intent/old.md && grep -qx '### 메모' intent/old.md && grep -qx '목표' intent/old.md && ! grep -q '^# old 단위' intent/old.md && allcr intent/crlf.md && [ "$(tr -dc '\r' < intent/old.md | wc -c)" -eq 0 ]; } || { echo "FAIL: intent 단위 표"; cat intent/old.md intent/crlf.md; exit 1; }
   git switch -qc old-1-a; o=$(jq -n --arg cwd "$(nat "$PWD")" '{source:"clear",cwd:$cwd}' | bash "$HOME/.claude/hooks/session-start.sh"); echo "$o" | grep -qF '단위 진행: 1/2 완료' || { echo "FAIL: 옮긴 뒤 단위 진행"; echo "$o"; exit 1; }
   s1=$(cat intent/*.md spec/*.md | cksum); bash "$H/install.sh" --project > "$W/o.txt"; { [ "$s1" = "$(cat intent/*.md spec/*.md | cksum)" ] && ! grep -q '옮김' "$W/o.txt"; } || { echo "FAIL: units를 옮긴 뒤 다시 실행했는데 바뀜"; exit 1; }
+  # verify skill 안내: 없으면 알리고, 하위 폴더에라도 있으면 알리지 않는다
+  grep -q 'verify skill이 없다' "$W/o.txt" || { echo "FAIL: verify skill 안내"; exit 1; }
+  mkdir -p apps/web/.claude/skills/verify; echo x > apps/web/.claude/skills/verify/SKILL.md; git add -A
+  bash "$H/install.sh" --project | grep -q 'verify skill이 없다' && { echo "FAIL: verify skill이 있는데 안내함"; exit 1; }
   cd "$R/l" && git init -q -b main && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m i
   git remote add origin https://github.com/team/app.git
   bash "$H/install.sh" --project --local
