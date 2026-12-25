@@ -7,7 +7,7 @@ git checkout -qb worktree-login
 mkdir -p spec plan src test
 cat > spec/login.md <<'DOC'
 ## 요구
-- 아이디와 비밀번호로 로그인한다.
+- 비밀번호로 로그인한다.
 - 빈 비밀번호는 비밀번호를 확인하지 않고 empty를 출력한다.
 ## 범위 밖
 - 소셜 로그인

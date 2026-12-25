@@ -6,7 +6,7 @@ git checkout -qb worktree-login
 mkdir -p spec plan src test
 cat > spec/login.md <<'DOC'
 ## 요구
-- 아이디와 비밀번호로 로그인한다.
+- 비밀번호로 로그인한다.
 ## 범위 밖
 - 소셜 로그인
 ## 완료 기준
