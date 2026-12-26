@@ -54,6 +54,8 @@
 | A11 | Getting the most out of Opus 5.6 (Addy Osmani, Claude Code 공식 블로그, 2026-12-21: 목표와 채점 방법을 주고 방법은 열어 둠, 스케치·스크린샷을 직접 줌, 자료끼리 안 맞는 곳을 묻기, 테스트 횟수 정하기, 요청한 일만 하기, 다른 에이전트를 그대로 따르지 않기) — https://claude.dev/blog/getting-the-most-out-of-opus-5-6/ |
 | A12 | Unhobbling agent harnesses (Lance Martin, Claude Code 공식 블로그, 2026-12-08: 끝난 작업을 완료 기준으로 확인, 겹치는 검증 지시와 중간 품질 검토는 뺌, 순서나 완전성이 중요하지 않으면 단계를 적지 않음, 실패는 구체적으로 돌려보내고 재시도 횟수를 제한) — https://claude.dev/blog/unhobbling-agent-harnesses/ |
 | A13 | Our PRs doubled every 45 days (Mohamed Hegazy, Claude Code 공식 블로그, 2026-12-08: 위험이 낮은 변경은 정책과 리뷰 결과로 사람 승인 없이 merge, PR Steward는 승인·merge하지 않음) — https://claude.dev/blog/our-prs-doubled-every-45-days/ |
+| A14 | Testing for coding agents (Addy Osmani, Claude Code 팀, X 글, 2026-12-18: 입력과 기대 결과를 값으로 주기, 테스트를 먼저 써서 실패하는 것을 보기, 버그는 고치기 전에 재현 테스트, 훅으로 테스트 파일을 지킬 때의 한계) — https://x.com/addyosmani/status/2133821323004760171 |
+| A15 | How to hand Claude Code bigger work (Addy Osmani, Claude Code 팀, X 글, 2026-12-26: `/run-skill-generator`로 앱 켜는 법 기록, Stop 훅이 요청과 충돌하지 않게 하고 통과하는 상태에서 시작) — https://x.com/addyosmani/status/2136723307953262903 |
 | O1 | Inside the Codex sandbox (Michael Bolin, OpenAI, 2026-11-18) — `blogs/2026-11-18_openai-michael-bolin_inside-the-codex-sandbox.md` |
 | O2 | Codex 공식 문서: Agent approvals & security, Auto-review — https://learn.chatgpt.com/docs/agent-approvals-security, https://learn.chatgpt.com/docs/sandboxing/auto-review |
 | O4 | Codex app scheduled tasks — https://learn.chatgpt.com/docs/automations?surface=app, `notes/improvement-loop.md` |
