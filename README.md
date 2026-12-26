@@ -79,7 +79,7 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 | Repo files | `AGENTS.md`, `CLAUDE.md`(`@AGENTS.md`), `.claude/settings.json`, `.claude/hooks/on-stop.sh`, `scripts/check.sh`, `.gitignore`·`.gitattributes`·`.worktreeinclude` 줄, `.sstack`(적용 표시) | 없음 (`.git/info/exclude`에 `.claude/worktrees/`만 더함) |
 
 - 작업 문서 규칙은 두 방식 모두 사용자 지침(`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`)에 있다. `--project`로 만든 `AGENTS.md`에는 그 repo의 명령어와 주의할 점을 채운다.
-- `scripts/check.sh`의 `checks`에 그 repo의 빠른 검사 명령을 적는다. 바뀐 것이 있으면 Stop 훅이 Claude가 멈추기 전에 이 파일을 실행해, 실패하면 되돌려 보낸다(세 번 되돌린 뒤에도 실패하면 멈추게 둔다). 훅은 샌드박스 밖에서 돌므로 이 컴퓨터에서 직접 돌려도 되는 명령만 적는다. 끄려면 `SSTACK_STOP_CHECK=0`을 둔다.
+- `scripts/check.sh`의 `checks`에 그 repo의 빠른 검사 명령을 적는다. 바뀐 것이 있으면 Stop 훅이 Claude가 멈추기 전에 이 파일을 실행해, 실패하면 되돌려 보낸다(세 번 되돌린 뒤에도 실패하면 멈추게 둔다). 훅은 샌드박스 밖에서 돌므로 이 컴퓨터에서 직접 돌려도 되는 명령만 적는다. 끄려면 `SSTACK_STOP_CHECK=0`을 둔다. 검사가 이미 통과하는 상태에서 시작한다. 전부터 실패하던 검사가 있으면 Claude가 요청과 상관없는 것을 고치려고 할 수 있다.
 - `scripts/check.sh`가 비어 있으면 `install.sh --project --check '<명령>'`으로 채운다(여러 번 쓸 수 있다). Claude에게 "이 repo의 빠른 검사 명령을 정해서 채워줘"라고 맡겨도 된다. 한 번 채운 뒤에는 Claude가 고치지 못하고 사람이 직접 고친다.
 - `--project`로 만든 파일은 확인한 뒤 직접 커밋한다.
 - sstack을 업데이트한 뒤 `--project`를 다시 실행하면 sstack이 관리하는 부분만 최신으로 맞춘다. `.claude/settings.json`에는 템플릿의 deny와 훅 중 빠진 것만 더하고 직접 넣은 항목은 그대로 둔다. `.claude/hooks/on-stop.sh`는 템플릿으로 덮어쓰고, 예전 버전이 넣은 `.githooks/commit-msg`는 지운다. `AGENTS.md`, `CLAUDE.md`, `scripts/check.sh`는 건드리지 않는다. 바뀐 파일이 있으면 그 repo에 커밋한다.
@@ -90,8 +90,9 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 
 앱을 실제로 띄워 확인하는 방법을 repo의 `.claude/skills/verify/SKILL.md`에 적어 두면, Claude Code가 Claude에게 커밋하기 직전에 그 skill을 실행하라고 지시한다(문서나 테스트만 바꾼 커밋은 빼고). 강제는 아니라서 건너뛸 수 있고, 파일을 만든 다음 세션부터 적용된다.
 
-1. 바꾼 것이 있을 때 그 repo의 Claude Code에서 `/verify`를 실행한다. 앱을 띄우는 방법이 아직 기록돼 있지 않으면, 성공한 방법을 이 파일에 적는다.
-2. 파일을 보고, 바꾼 기능을 깨 보는 방법(이상하거나 큰 입력, 중간에 끊기, 같은 동작 두 번)을 한두 줄 더한 뒤 커밋한다. 커밋마다 돌 수 있으므로 몇 분 안에 끝나게 한다.
+1. DB를 띄우거나 `.env`에 키를 넣는 것처럼 앱을 켜기 전에 준비가 필요하면 `/run-skill-generator`를 먼저 한 번 실행한다. 앱을 켜는 순서를 `.claude/skills/run-<이름>/`에 기록하고 커밋하며, 그 뒤 `/verify`가 그 순서를 따른다. 준비할 것이 없으면 건너뛴다.
+2. 바꾼 것이 있을 때 그 repo의 Claude Code에서 `/verify`를 실행한다. 앱을 띄우는 방법이 아직 기록돼 있지 않으면, 성공한 방법을 이 파일에 적는다.
+3. 파일을 보고, 바꾼 기능을 깨 보는 방법(이상하거나 큰 입력, 중간에 끊기, 같은 동작 두 번)을 한두 줄 더한 뒤 커밋한다. 커밋마다 돌 수 있으므로 몇 분 안에 끝나게 한다.
 
 앱이 여러 개여도 repo 루트의 파일 하나에 앱별로 적는다. 하위 폴더의 skill은 세션을 시작할 때 로드되지 않아 커밋 직전 지시에 들어가지 않는다. `/verify`가 하위 폴더에 기록했으면 루트로 옮긴다. `scripts/check.sh`는 린트·타입 검사처럼 빠른 것을, verify는 앱의 동작을 본다.
 
