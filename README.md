@@ -79,7 +79,7 @@ plugin이 아니라 clone + `install.sh` 방식인 이유는 plugin이 권한·s
 | Repo files | `AGENTS.md`, `CLAUDE.md`(`@AGENTS.md`), `.claude/settings.json`, `.claude/hooks/on-stop.sh`, `scripts/check.sh`, `.gitignore`·`.gitattributes`·`.worktreeinclude` 줄, `.sstack`(적용 표시) | 없음 (`.git/info/exclude`에 `.claude/worktrees/`만 더함) |
 
 - 작업 문서 규칙은 두 방식 모두 사용자 지침(`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`)에 있다. `--project`로 만든 `AGENTS.md`에는 그 repo의 명령어와 주의할 점을 채운다.
-- `scripts/check.sh`의 `checks`에 그 repo의 빠른 검사 명령을 적는다. 바뀐 것이 있으면 Stop 훅이 Claude가 멈추기 전에 이 파일을 실행해, 실패하면 되돌려 보낸다(세 번 되돌린 뒤에도 실패하면 멈추게 둔다). 훅은 샌드박스 밖에서 돌므로 이 컴퓨터에서 직접 돌려도 되는 명령만 적는다. 끄려면 `SSTACK_STOP_CHECK=0`을 둔다. 검사가 이미 통과하는 상태에서 시작한다. 전부터 실패하던 검사가 있으면 Claude가 요청과 상관없는 것을 고치려고 할 수 있다.
+- `scripts/check.sh`의 `checks`에 그 repo의 빠른 검사 명령을 적는다. 바뀐 것이 있으면 Stop 훅이 Claude가 멈추기 전에 이 파일을 실행해, 실패하면 되돌려 보낸다(세 번 되돌린 뒤에도 실패하면 멈추게 둔다). 훅은 샌드박스 밖에서 돌므로 이 컴퓨터에서 직접 돌려도 되는 명령만 적는다. 오래 걸려서(기본값: 2분 이상, repo에 맞게 바꾼다) 뺀 검사는 PR의 CI에 넣는다. CI에도 없으면 그 검사 전체가 도는 곳이 없다. 끄려면 `SSTACK_STOP_CHECK=0`을 둔다. 검사가 이미 통과하는 상태에서 시작한다. 전부터 실패하던 검사가 있으면 Claude가 요청과 상관없는 것을 고치려고 할 수 있다.
 - `scripts/check.sh`가 비어 있으면 `install.sh --project --check '<명령>'`으로 채운다(여러 번 쓸 수 있다). Claude에게 "이 repo의 빠른 검사 명령을 정해서 채워줘"라고 맡겨도 된다. 한 번 채운 뒤에는 Claude가 고치지 못하고 사람이 직접 고친다.
 - `--project`로 만든 파일은 확인한 뒤 직접 커밋한다.
 - sstack을 업데이트한 뒤 `--project`를 다시 실행하면 sstack이 관리하는 부분만 최신으로 맞춘다. `.claude/settings.json`에는 템플릿의 deny와 훅 중 빠진 것만 더하고 직접 넣은 항목은 그대로 둔다. `.claude/hooks/on-stop.sh`는 템플릿으로 덮어쓰고, 예전 버전이 넣은 `.githooks/commit-msg`는 지운다. `AGENTS.md`, `CLAUDE.md`, `scripts/check.sh`는 건드리지 않는다. 바뀐 파일이 있으면 그 repo에 커밋한다.
